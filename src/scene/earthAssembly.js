@@ -101,7 +101,7 @@ export function createEarthAssembly({
   fullGlobeGroup.add(fullEarthMesh);
 
   const cloudMatFull = createCloudMaterial(textures.cloudMap, uSunDir, uCloudOpacity, uCloudOffset);
-  const fullCloudMesh = new THREE.Mesh(new THREE.SphereGeometry(R_CRUST_OUT * 1.013, 80, 48), cloudMatFull);
+  const fullCloudMesh = new THREE.Mesh(new THREE.SphereGeometry(R_CRUST_OUT * 1.015, 80, 48), cloudMatFull);
   fullGlobeGroup.add(fullCloudMesh);
 
   // 2) Atmosphere Outer Glow (Always envelopes Earth; softly reduced in Exploded mode)
@@ -132,7 +132,7 @@ export function createEarthAssembly({
 
   // Matching 7/8 Cloud shell for Cutaway mode (drifts via UV offset without covering cutaway!)
   const cloudMatCut = createCloudMaterial(textures.cloudMap, uSunDir, uCloudOpacity, uCloudOffset);
-  const cutCloudMesh = new THREE.Mesh(build78CloudGeometry(R_CRUST_OUT * 1.013, 72), cloudMatCut);
+  const cutCloudMesh = new THREE.Mesh(build78CloudGeometry(R_CRUST_OUT * 1.015, 72), cloudMatCut);
   layerGroups.crust.add(cutCloudMesh);
 
   const upperMantleMesh = new THREE.Mesh(

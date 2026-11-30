@@ -133,7 +133,8 @@ export function createEarthSurfaceMaterial(textures, sunDirUniform, highlightUni
         '#include <map_fragment>',
         /* glsl */ `
         #include <map_fragment>
-        // Projected Cloud Parallax Shadow on Continents & Oceans below cloud shell
+        // Projected Multi-Tap Cloud Parallax Shadow on Continents & Oceans below cloud shell
+        float cloudShadowAtten = 0.0;
         vec3 sunW = normalize(uSunDir);
         vec3 nW = normalize(vWorldNormEarth);
         float nSun = dot(nW, sunW);
@@ -142,14 +143,21 @@ export function createEarthSurfaceMaterial(textures, sunDirUniform, highlightUni
           vec3 bW = normalize(vWorldBitanEarth);
           float cosLatE = max(0.28, sin(vEarthUv.y * 3.14159265));
           vec2 sunProj = vec2(dot(sunW, tW) / cosLatE, dot(sunW, bW) * 2.0);
-          float parallax = 0.0042 / max(0.22, nSun + 0.15);
-          vec2 shadowUv = vec2(
+          float parallax = 0.0046 / max(0.22, nSun + 0.16);
+          vec2 shadowUv1 = vec2(
             fract(vEarthUv.x + uCloudOffset + sunProj.x * parallax),
             clamp(vEarthUv.y + sunProj.y * parallax, 0.002, 0.998)
           );
-          float cCov = texture2D(uCloudMap, shadowUv).a * uCloudOpacity;
-          float dayStr = smoothstep(-0.04, 0.25, nSun);
-          diffuseColor.rgb *= (1.0 - 0.32 * cCov * dayStr);
+          vec2 shadowUv2 = vec2(
+            fract(vEarthUv.x + uCloudOffset + sunProj.x * (parallax * 0.72)),
+            clamp(vEarthUv.y + sunProj.y * (parallax * 0.72), 0.002, 0.998)
+          );
+          vec4 cs1 = texture2D(uCloudMap, shadowUv1);
+          vec4 cs2 = texture2D(uCloudMap, shadowUv2);
+          float cCov = clamp((cs1.a * 0.65 + cs2.a * 0.35 + cs1.r * 0.25) * uCloudOpacity, 0.0, 1.0);
+          float dayStr = smoothstep(-0.04, 0.26, nSun);
+          cloudShadowAtten = cCov * dayStr;
+          diffuseColor.rgb *= (1.0 - 0.38 * cloudShadowAtten);
         }
 
         // Procedural Rotating Asteroid Impact Scars, Ejecta Blankets & Crustal Melt
@@ -231,6 +239,13 @@ export function createEarthSurfaceMaterial(textures, sunDirUniform, highlightUni
             impCharMask = max(impCharMask, gm);
           }
         }
+        `
+      )
+      .replace(
+        '#include <roughnessmap_fragment>',
+        /* glsl */ `
+        #include <roughnessmap_fragment>
+        roughnessFactor = mix(roughnessFactor, 0.94, clamp(cloudShadowAtten * 1.15, 0.0, 0.95));
         `
       )
       .replace(
@@ -317,12 +332,14 @@ export function createCloudMaterial(cloudMap, sunDirUniform, cloudOpacityUniform
     },
     vertexShader: /* glsl */ `
       varying vec2 vUv;
+      varying vec3 vLocalDir;
       varying vec3 vWorldNormal;
       varying vec3 vWorldPos;
       varying vec3 vWorldTan;
       varying vec3 vWorldBitan;
       void main() {
         vUv = uv;
+        vLocalDir = normalize(position);
         vec4 wp = modelMatrix * vec4(position, 1.0);
         vWorldPos = wp.xyz;
         vWorldNormal = normalize(mat3(modelMatrix) * normal);
@@ -335,11 +352,13 @@ export function createCloudMaterial(cloudMap, sunDirUniform, cloudOpacityUniform
       }
     `,
     fragmentShader: /* glsl */ `
+      ${GLSL_NOISE_3D}
       uniform sampler2D uCloudMap;
       uniform vec3 uSunDir;
       uniform float uOffset;
       uniform float uOpacity;
       varying vec2 vUv;
+      varying vec3 vLocalDir;
       varying vec3 vWorldNormal;
       varying vec3 vWorldPos;
       varying vec3 vWorldTan;
@@ -347,38 +366,72 @@ export function createCloudMaterial(cloudMap, sunDirUniform, cloudOpacityUniform
       void main() {
         vec2 scrolledUv = vec2(fract(vUv.x + uOffset), vUv.y);
         vec4 tex = texture2D(uCloudMap, scrolledUv);
-        float baseAlpha = tex.a;
-        if (baseAlpha * uOpacity < 0.01) discard;
 
         vec3 N = normalize(vWorldNormal);
-        vec3 sunW = normalize(uSunDir);
-        float sunDot = dot(N, sunW);
-        float dayLit = smoothstep(-0.20, 0.36, sunDot);
-        float twilight = exp(-pow((sunDot + 0.02) / 0.13, 2.0));
-
-        // Directional cloud-top height relief sampling toward the Sun
+        vec3 V = normalize(cameraPosition - vWorldPos);
         vec3 T = normalize(vWorldTan);
         vec3 B = normalize(vWorldBitan);
         float cosLat = max(0.30, sin(vUv.y * 3.14159265));
-        vec2 sunStep = vec2(dot(sunW, T) / cosLat, dot(sunW, B) * 2.0) * 0.0024;
-        float hCenter = tex.r;
-        float hSun = texture2D(uCloudMap, vec2(fract(scrolledUv.x + sunStep.x), clamp(scrolledUv.y + sunStep.y, 0.002, 0.998))).r;
-        float slope = clamp((hCenter - hSun) * 3.2, -0.45, 0.55);
 
-        // Keep feathery thin cirrus & trade cumulus pure luminous white; apply subtle slate self-shadowing only inside thick storm tops
-        float thickWeight = smoothstep(0.22, 0.72, hCenter);
-        vec3 crestWhite = vec3(0.99, 0.995, 1.00);
-        vec3 shadowTint = vec3(0.76, 0.82, 0.90);
-        float shadeMix = clamp(0.75 + slope * 0.75, 0.0, 1.0);
-        vec3 thickCloud = mix(shadowTint, crestWhite, shadeMix);
-        vec3 dayCloud   = mix(vec3(0.96, 0.98, 1.00), thickCloud, thickWeight);
+        // High-altitude cirrus deck parallax + gentle differential shear
+        vec2 viewShift = vec2(dot(V, T) / cosLat, dot(V, B) * 2.0) * 0.0020;
+        vec2 highUv = vec2(fract(vUv.x + uOffset * 1.14 - viewShift.x), clamp(vUv.y - viewShift.y, 0.002, 0.998));
+        float highCirrus = texture2D(uCloudMap, highUv).g;
 
-        vec3 nightCloud = vec3(0.06, 0.10, 0.18);
-        vec3 cloudCol   = mix(nightCloud, dayCloud, dayLit);
-        // Warm peach-orange grazing sunlight along sunset/sunrise terminator
-        cloudCol = mix(cloudCol, vec3(1.00, 0.60, 0.36), twilight * (0.24 + 0.26 * thickWeight));
+        if (max(tex.a, highCirrus * 0.72) * uOpacity < 0.015) discard;
 
-        float alpha = baseAlpha * (0.07 + 0.93 * dayLit) * uOpacity;
+        // Co-rotating 3D spherical micro-turbulence keeps cloud borders tack-sharp at any zoom
+        float ang = uOffset * 6.2831853;
+        float ca = cos(ang), sa = sin(ang);
+        vec3 flowDir = vec3(vLocalDir.x * ca + vLocalDir.z * sa, vLocalDir.y, vLocalDir.z * ca - vLocalDir.x * sa);
+        float billowFine = snoise(flowDir * 30.0) * 0.68 + snoise(flowDir * 64.0) * 0.32;
+        float wispFine = smoothstep(-0.35, 0.75, snoise(flowDir * 20.0 + vec3(billowFine * 0.35)));
+
+        // Erode soft texel borders into fluffy popcorn puffs & fine icy cirrus strands
+        float coreEnv = smoothstep(0.05, 0.86, tex.a + billowFine * 0.10 * smoothstep(0.05, 0.48, tex.a));
+        float cellCrisp = tex.b * (0.82 + 0.26 * billowFine);
+        float cirrusAlpha = smoothstep(0.24, 0.88, highCirrus * (0.76 + 0.32 * wispFine)) * 0.54;
+        float sculptedAlpha = clamp(max(max(coreEnv, cellCrisp * 0.80), cirrusAlpha), 0.0, 0.96);
+        if (sculptedAlpha * uOpacity < 0.012) discard;
+
+        vec3 sunW = normalize(uSunDir);
+        float sunDot = dot(N, sunW);
+        float dayLit = smoothstep(-0.18, 0.34, sunDot);
+        float twilight = exp(-pow((sunDot + 0.025) / 0.125, 2.0));
+
+        // 2-Tap Beer-Lambert directional self-shadowing toward uSunDir
+        vec2 sunDirUv = vec2(dot(sunW, T) / cosLat, dot(sunW, B) * 2.0);
+        float hCenter = clamp(tex.r + billowFine * 0.07 * smoothstep(0.15, 0.8, tex.r), 0.0, 1.0);
+        float hSun1 = texture2D(uCloudMap, vec2(fract(scrolledUv.x + sunDirUv.x * 0.0020), clamp(scrolledUv.y + sunDirUv.y * 0.0020, 0.002, 0.998))).r;
+        float hSun2 = texture2D(uCloudMap, vec2(fract(scrolledUv.x + sunDirUv.x * 0.0052), clamp(scrolledUv.y + sunDirUv.y * 0.0052, 0.002, 0.998))).r;
+        float sunOcclusion = clamp((hSun1 * 0.65 + hSun2 * 0.35) - hCenter * 0.74, 0.0, 1.0);
+        float beerLight = exp(-sunOcclusion * 2.1);
+        float crestSlope = clamp((hCenter - hSun1) * 3.4 + billowFine * 0.14, -0.42, 0.62);
+        float shadeMix = clamp(beerLight * (0.76 + crestSlope * 0.48), 0.22, 1.0);
+
+        float thickWeight = smoothstep(0.18, 0.76, hCenter);
+        vec3 crestWhite  = vec3(1.03, 1.035, 1.05);
+        vec3 shadowSlate = vec3(0.66, 0.74, 0.85);
+        vec3 stormLit    = mix(shadowSlate, crestWhite, shadeMix);
+        vec3 cirrusCol   = vec3(0.95, 0.97, 1.02);
+        vec3 dayCloud    = mix(cirrusCol, stormLit, clamp(thickWeight * 0.88 + coreEnv * 0.25, 0.0, 1.0));
+
+        // Subtle forward-scattering silver lining near solar horizon
+        float forwardScatter = pow(clamp(-dot(V, sunW), 0.0, 1.0), 3.0) * (1.0 - thickWeight * 0.65) * dayLit;
+        dayCloud += vec3(0.18, 0.20, 0.24) * forwardScatter;
+
+        vec3 nightCloud = vec3(0.045, 0.08, 0.15);
+        vec3 cloudCol = mix(nightCloud, dayCloud, dayLit);
+        // Golden-peach & crimson twilight alpenglow caught on storm tops across terminator
+        vec3 twilightCol = mix(vec3(1.00, 0.56, 0.30), vec3(0.95, 0.38, 0.24), clamp(twilight * 0.6, 0.0, 1.0));
+        cloudCol = mix(cloudCol, twilightCol, twilight * (0.28 + 0.34 * thickWeight));
+
+        // Soft Rayleigh atmospheric limb feathering so clouds blend naturally into sky glow
+        float ndv = max(dot(N, V), 0.0);
+        float limbBlend = 1.0 - smoothstep(0.02, 0.26, ndv);
+        cloudCol = mix(cloudCol, mix(vec3(0.24, 0.62, 0.98), twilightCol, twilight * 0.5) * dayLit, limbBlend * 0.35);
+
+        float alpha = sculptedAlpha * (0.055 + 0.945 * dayLit) * mix(1.0, 0.68, limbBlend) * uOpacity;
         if (alpha < 0.01) discard;
         gl_FragColor = vec4(cloudCol, alpha);
       }

@@ -292,6 +292,7 @@ export async function generateAllProceduralTextures(onProgress) {
   const cityData = cityImg.data;
 
   const heightField = new Float32Array(W * H);
+  const normalHeightField = new Float32Array(W * H);
 
   const crustDepthCanvas = new OffscreenCanvas(512, 256);
   const crustDepthCtx = crustDepthCanvas.getContext('2d');
@@ -338,9 +339,10 @@ export async function generateAllProceduralTextures(onProgress) {
 
         let elevation = 0;
         let r = 6, g = 24, b = 58;
-        let roughness = 0.20;
+        let roughness = 0.34;
         let cityGlow = 0;
         let isLandFinal = false;
+        let seaIceMask = 0;
 
         const etopoKm = sampleAlignedGrid(sciGrids.elevKm, sgW, sgH, u, vCanvas);
         const etopoMohoKm = sampleAlignedGrid(sciGrids.mohoKm, sgW, sgH, u, vCanvas);
@@ -385,15 +387,16 @@ export async function generateAllProceduralTextures(onProgress) {
               smoothstep(75.5, 83.0, lat + seaIceNoise),
               smoothstep(-66.5, -73.0, lat + seaIceNoise)
             );
+            seaIceMask = seaIce;
             if (seaIce > 0.01) {
               const sT = seaIce * 0.92;
               r += (232 - r) * sT; g += (242 - g) * sT; b += (250 - b) * sT;
-              roughness = lerp(0.18, 0.44, seaIce);
+              roughness = lerp(0.43, 0.52, seaIce);
             } else {
-              roughness = 0.18 + abyssNoise * 0.25;
+              roughness = 0.43 + abyssNoise * 0.12;
             }
           } else {
-            roughness = 0.18 + abyssNoise * 0.25;
+            roughness = 0.43 + abyssNoise * 0.12;
           }
         } else {
           // Micro-coastline fractal detail (±0.22 deg) preserves 50m Earth capes/fjords/islands crisply
@@ -585,21 +588,26 @@ export async function generateAllProceduralTextures(onProgress) {
                 smoothstep(75.5, 83.0, lat + seaIceNoise),
                 smoothstep(-66.5, -73.0, lat + seaIceNoise)
               );
+              seaIceMask = seaIce;
               if (seaIce > 0.01) {
                 const sT = seaIce * 0.92;
                 r += (232 - r) * sT; g += (242 - g) * sT; b += (250 - b) * sT;
-                roughness = lerp(0.18, 0.44, seaIce);
+                roughness = lerp(0.43, 0.52, seaIce);
               } else {
-                roughness = 0.18 + abyssNoise * 0.25;
+                roughness = 0.43 + abyssNoise * 0.12;
               }
             } else {
-              roughness = 0.18 + abyssNoise * 0.25;
+              roughness = 0.43 + abyssNoise * 0.12;
             }
           }
         }
 
         const idx = rowOffset + x;
         heightField[idx] = elevation;
+        const isSolidOrIce = isLandFinal || (baseSdf >= -2.2 && lat < -65 && iceVal > 0.35) || seaIceMask > 0.08;
+        normalHeightField[idx] = isSolidOrIce
+          ? Math.max(elevation, seaIceMask * 0.03)
+          : 0.0018 * noiseB.noise(sx * 48.0, sy * 48.0, sz * 48.0);
 
         const p4 = idx * 4;
         albedoData[p4]     = r < 0 ? 0 : (r > 255 ? 255 : (r + 0.5) | 0);
@@ -668,8 +676,8 @@ export async function generateAllProceduralTextures(onProgress) {
       const xm = x === 0 ? W - 1 : x - 1;
       const xp = x === W - 1 ? 0 : x + 1;
 
-      const dx = ((heightField[row + xp] - heightField[row + xm]) * strength) / sinTheta;
-      const dy = (heightField[rowD + x] - heightField[rowU + x]) * strength;
+      const dx = ((normalHeightField[row + xp] - normalHeightField[row + xm]) * strength) / sinTheta;
+      const dy = (normalHeightField[rowD + x] - normalHeightField[rowU + x]) * strength;
 
       let nx = -dx, ny = dy, nz = 1.0;
       const invLen = 1.0 / Math.hypot(nx, ny, nz);
@@ -685,10 +693,8 @@ export async function generateAllProceduralTextures(onProgress) {
   normalCtx.putImageData(normalImg, 0, 0);
 
   // =====================================================================
-  // REDESIGNED CURL-ADVECTED SYNOPTIC SATELLITE CLOUD ENGINE (2048x1024)
-  // - Organic Curl-Flow Synoptic Vortices & Stretching Jet-Stream Fronts (zero geometric snail circles!)
-  // - Sweeping Rossby Cold Fronts, Broken Tropical Trade Cumulus & Active ITCZ Anvils
-  // - Dry Subtropical High Clear-Sky Windows + High-Resolution Cirrus Filaments
+  // MULTI-LAYER ORBITAL METEOROLOGY CLOUD ENGINE (2048x1024 RGBA)
+  // Channels: R = Storm Anvil Height | G = High Cirrus Veil | B = Low Cellular Cumulus | A = Total Optical Mask
   // =====================================================================
   onProgress(74, 'กำลังจำลองระบบเมฆและกระแสลมกรดแบบดาวเทียม...');
   await yieldFrame();
@@ -699,15 +705,16 @@ export async function generateAllProceduralTextures(onProgress) {
   const cloudImg = cloudCtx.createImageData(cW, cH);
   const cData = cloudImg.data;
 
-  // Broad atmospheric low-pressure eddies (subtle vorticity rotation of 3D turbulence rather than circular masks)
   const eddyDefs = [
-    [-42,  54, 28.0, 0.72, -1], // Icelandic Low / North Atlantic frontal trough
-    [-145, 50, 30.0, 0.76, -1], // Gulf of Alaska low
-    [156,  42, 26.0, 0.70, -1], // NW Pacific / Kuroshio storm track
-    [-95, -52, 28.0, 0.75,  1], // South Pacific polar front eddy
-    [-18, -50, 29.0, 0.74,  1], // South Atlantic roaring forties
-    [ 65, -49, 28.0, 0.72,  1], // South Indian frontal wave
-    [142, -48, 26.0, 0.70,  1]  // Tasman / Southern Ocean front
+    [-40,  55, 29.0, 0.76, -1], // North Atlantic Icelandic Low
+    [-146, 51, 31.0, 0.78, -1], // Gulf of Alaska Frontal Vortex
+    [154,  43, 27.0, 0.72, -1], // Kuroshio Extratropical Cyclone
+    [-18,  39, 21.0, 0.56, -1], // Azores Storm Wave
+    [-92, -52, 30.0, 0.78,  1], // South Pacific Polar Front
+    [-16, -50, 30.0, 0.76,  1], // South Atlantic Roaring Forties
+    [ 68, -48, 29.0, 0.74,  1], // South Indian Cyclone Track
+    [144, -49, 27.0, 0.72,  1], // Tasman Sea Frontal Low
+    [118,  18, 17.0, 0.52, -1]  // Western Pacific Typhoon Wave
   ];
 
   const eddies = eddyDefs.map(([lonD, latD, radD, weight, spin]) => {
@@ -736,10 +743,10 @@ export async function generateAllProceduralTextures(onProgress) {
       const lat = 90 - vC * 180;
       const absLat = Math.abs(lat);
 
-      const midLatBelt = Math.exp(-((absLat - 48.0) ** 2) / 210.0);
-      const tradeBelt  = Math.exp(-((absLat - 17.0) ** 2) / 140.0);
-      const subtropDry = Math.exp(-((absLat - 24.5) ** 2) / 85.0);
-      const polarDeck  = smoothstep(66, 84, absLat) * 0.28;
+      const midLatBelt = Math.exp(-((absLat - 48.0) ** 2) / 220.0);
+      const tradeBelt  = Math.exp(-((absLat - 16.5) ** 2) / 135.0);
+      const subtropDry = Math.exp(-((absLat - 25.0) ** 2) / 78.0);
+      const polarDeck  = smoothstep(67, 85, absLat) * 0.24;
       const hemiSign   = lat >= 0 ? 1.0 : -1.0;
 
       for (let x = 0; x < cW; x++) {
@@ -750,32 +757,33 @@ export async function generateAllProceduralTextures(onProgress) {
         const sy = cosT;
         const sz = sinPhiLUT[x] * sinT;
 
-        // Wavy Rossby Jet Stream & ITCZ bands spanning globally
-        const jetLat = 47.0 + Math.sin(lonRad * 4.0 + 0.5) * 6.5 + Math.cos(lonRad * 7.0 - 1.2) * 3.2;
-        const itczLat = 3.5 + Math.sin(lonRad * 2.0 + 0.3) * 5.2 + Math.cos(lonRad * 5.0 - 0.7) * 2.2;
-        const itczBand = Math.exp(-((lat - itczLat) ** 2) / 56.0);
-        const frontalBelt = Math.exp(-((absLat - jetLat) ** 2) / 155.0);
+        // Rossby Jet Stream & ITCZ convective belt
+        const jetLat = 47.0 + Math.sin(lonRad * 4.0 + 0.5) * 6.8 + Math.cos(lonRad * 7.0 - 1.2) * 3.0;
+        const itczLat = 3.2 + Math.sin(lonRad * 2.0 + 0.3) * 5.0 + Math.cos(lonRad * 5.0 - 0.7) * 2.1;
+        const itczBand = Math.exp(-((lat - itczLat) ** 2) / 48.0);
+        const frontalBelt = Math.exp(-((absLat - jetLat) ** 2) / 160.0);
 
-        // Cold-current marine stratocumulus offshore California, Peru, Namibia
-        const scCal = Math.exp(-(((lon + 126) ** 2) / 130 + ((lat - 25) ** 2) / 55));
-        const scPer = Math.exp(-(((lon + 84) ** 2) / 140 + ((lat + 15) ** 2) / 58));
-        const scNam = Math.exp(-(((lon - 6) ** 2) / 110 + ((lat + 20) ** 2) / 52));
-        const stratDeck = Math.max(scCal, scPer, scNam) * 0.45;
+        // Cold-current marine stratocumulus offshore California, Peru, Namibia, Canary
+        const scCal = Math.exp(-(((lon + 125) ** 2) / 145 + ((lat - 24) ** 2) / 60));
+        const scPer = Math.exp(-(((lon + 84) ** 2) / 145 + ((lat + 15) ** 2) / 62));
+        const scNam = Math.exp(-(((lon - 6) ** 2) / 115 + ((lat + 20) ** 2) / 56));
+        const scCan = Math.exp(-(((lon + 22) ** 2) / 95 + ((lat - 24) ** 2) / 48));
+        const stratDeck = Math.max(scCal, scPer, scNam, scCan) * 0.48;
 
         const aridHere = sampleBilinearGrid(aridMask, mW, mH, u, vC);
-        const drySuppr = clamp01(1.0 - aridHere * 0.80 - subtropDry * 0.32 + itczBand * 0.34 + stratDeck * 0.45);
+        const drySuppr = clamp01(1.0 - aridHere * 0.85 - subtropDry * 0.34 + itczBand * 0.36 + stratDeck * 0.42);
 
-        // 1) Synoptic Curl / Eddy Twist Vector (deforms global 3D weather organically across oceans)
-        const c1 = noiseCloud.fbm(sx * 1.9 + 3.1, sy * 1.9 - 1.4, sz * 1.9, 2);
-        const c2 = noiseCloud.fbm(sx * 1.9 - 2.3, sy * 1.9 + 4.2, sz * 1.9 + 1.7, 2);
-        const c3 = noiseCloud.fbm(sx * 1.9 + 0.8, sy * 1.9 + 2.1, sz * 1.9 - 3.6, 2);
+        // Multi-scale curl/shear flow advection (balanced isotropy avoids wormy stretching)
+        const c1 = noiseCloud.fbm(sx * 2.1 + 3.1, sy * 2.1 - 1.4, sz * 2.1, 2);
+        const c2 = noiseCloud.fbm(sx * 2.1 - 2.3, sy * 2.1 + 4.2, sz * 2.1 + 1.7, 2);
+        const c3 = noiseCloud.fbm(sx * 2.1 + 0.8, sy * 2.1 + 2.1, sz * 2.1 - 3.6, 2);
 
-        // Tangential wind shear pulls frontal bands diagonally SW->NE (NH) / NW->SE (SH)
-        const shear = midLatBelt * hemiSign * 0.28;
+        const shear = midLatBelt * hemiSign * 0.21;
         let eddyBoost = 0.0;
-        let ax = sx + c1 * 0.42 + sz * shear;
-        let ay = sy + c2 * 0.32;
-        let az = sz + c3 * 0.42 - sx * shear;
+        let commaArm = 0.0;
+        let ax = sx + c1 * 0.34 + sz * shear;
+        let ay = sy + c2 * 0.27;
+        let az = sz + c3 * 0.34 - sx * shear;
 
         for (let k = 0; k < eddies.length; k++) {
           const ed = eddies[k];
@@ -783,59 +791,66 @@ export async function generateAllProceduralTextures(onProgress) {
           if (d <= ed.cosThresh) continue;
           const t = (d - ed.cosThresh) * ed.invRange;
           const smoothT = t * t * (3.0 - 2.0 * t);
-          const twistAmt = smoothT * 0.55 * ed.spin * ed.weight;
-          // Tangent curl vector: cross(eddyCenter, samplePos)
+          const eyeHole = smoothstep(0.94, 0.72, t);
+          const twistAmt = (smoothT * 0.62 + t * 0.16) * ed.spin * ed.weight;
+          // Tangent swirl + mild radial inflow -> authentic comma-tail storm curl
           const kx = ed.cy * sz - ed.cz * sy;
           const ky = ed.cz * sx - ed.cx * sz;
           const kz = ed.cx * sy - ed.cy * sx;
-          ax += kx * twistAmt;
-          ay += ky * twistAmt;
-          az += kz * twistAmt;
-          eddyBoost = Math.max(eddyBoost, smoothT * 0.32 * ed.weight);
+          ax += kx * twistAmt + (ed.cx - sx) * smoothT * 0.14;
+          ay += ky * twistAmt + (ed.cy - sy) * smoothT * 0.14;
+          az += kz * twistAmt + (ed.cz - sz) * smoothT * 0.14;
+          eddyBoost = Math.max(eddyBoost, smoothT * 0.34 * ed.weight);
+          commaArm = Math.max(commaArm, smoothT * (0.45 + 0.55 * eyeHole) * ed.weight);
         }
 
-        // Macro synoptic front field stretched smoothly along prevailing flow
-        const zonalFactor = 1.0 + midLatBelt * 0.65;
-        const fx = ax * (2.6 / zonalFactor);
-        const fy = ay * 4.4;
-        const fz = az * (2.6 / zonalFactor);
+        // Balanced synoptic field (2.75 / 2.85 keeps cumulus clouds puffy instead of stretched)
+        const zonalFactor = 1.0 + midLatBelt * 0.42;
+        const fx = ax * (2.75 / zonalFactor);
+        const fy = ay * 2.95;
+        const fz = az * (2.75 / zonalFactor);
         const synoptic = noiseCloud.fbm(fx, fy, fz, 3) * 0.5 + 0.5;
 
-        const macroDensity = (synoptic * (0.48 + frontalBelt * 0.54 + itczBand * 0.48 + polarDeck) + eddyBoost + stratDeck) * drySuppr;
+        const macroDensity = (synoptic * (0.46 + frontalBelt * 0.52 + itczBand * 0.50 + polarDeck) + eddyBoost * 0.85 + stratDeck * 0.82) * drySuppr;
 
         let alpha = 0.0;
         let topHeight = 0.0;
+        let cirrusVeil = 0.0;
+        let cumulusCells = 0.0;
 
-        if (macroDensity > 0.31) {
-          // Secondary wind-sheared cirrus streaks + sharp convective cumulus billows
-          const wisps = 1.0 - Math.abs(noiseA.fbm(fx * 2.8 + c1 * 0.7, fy * 3.4, fz * 2.8 + c3 * 0.7, 2));
-          const cumulus = noiseB.fbm(ax * 14.0 + c1 * 1.4, ay * 16.0 + c2 * 1.2, az * 14.0 + c3 * 1.4, 3) * 0.5 + 0.5;
-          const micro = noiseCloud.noise(ax * 38.0, ay * 38.0, az * 38.0) * 0.5 + 0.5;
+        if (macroDensity > 0.25) {
+          const wisps = noiseA.fbm(fx * 2.1 + c1 * 0.85, fy * 4.2 + c2 * 0.35, fz * 2.1 + c3 * 0.85, 3) * 0.5 + 0.5;
+          const cumulus = noiseB.fbm(ax * 12.5 + c1 * 1.0, ay * 13.5 + c2 * 0.85, az * 12.5 + c3 * 1.0, 3) * 0.5 + 0.5;
+          const micro = noiseCloud.noise(ax * 28.0, ay * 28.0, az * 28.0) * 0.5 + 0.5;
 
-          const frontCore = smoothstep(0.45, 0.78, macroDensity * 0.78 + cumulus * 0.36);
-          const cirrusVeil = smoothstep(0.42, 0.85, Math.pow(wisps, 1.35) * 0.62 + macroDensity * 0.52);
+          const frontCore = smoothstep(0.45, 0.79, macroDensity * 0.80 + cumulus * 0.36 + commaArm * 0.12);
+          const anvilPeak = smoothstep(0.60, 0.92, macroDensity * 0.66 + cumulus * 0.42 + itczBand * 0.18 + commaArm * 0.15);
+          cirrusVeil = smoothstep(0.44, 0.88, wisps * 0.62 + macroDensity * 0.52);
+          cumulusCells = clamp01(frontCore * (0.48 + 0.52 * micro) + stratDeck * cumulus);
 
-          alpha = clamp01(Math.max(frontCore, cirrusVeil * 0.62) * (0.86 + 0.14 * micro));
-          topHeight = clamp01(frontCore * 0.72 + cumulus * 0.28 * frontCore + itczBand * 0.12);
-        } else if (tradeBelt > 0.15 && aridHere < 0.25) {
-          // Scattered tropical trade-wind popcorn cumulus fields across warm oceans
+          alpha = clamp01(Math.max(frontCore, cirrusVeil * 0.54) * (0.89 + 0.11 * micro));
+          topHeight = clamp01(frontCore * 0.60 + anvilPeak * 0.40);
+        } else if (tradeBelt > 0.12 && aridHere < 0.25) {
+          // Crisp broken tropical trade-wind popcorn cumulus & stratocumulus cells
           const landCheck = sampleBilinearGrid(sdf, sdfW, sdfH, u, vC);
-          if (landCheck < 0.4) {
-            const tradePatch = noiseCloud.fbm(sx * 4.8 + c1 * 0.5, sy * 5.2, sz * 4.8 + c3 * 0.5, 2) * 0.5 + 0.5;
-            if (tradePatch > 0.46) {
-              const cells = noiseB.fbm(sx * 24.0 + c1, sy * 24.0, sz * 24.0 + c3, 2) * 0.5 + 0.5;
-              const cum = smoothstep(0.56, 0.82, cells * 0.75 + tradePatch * 0.38) * tradeBelt;
-              alpha = clamp01(cum * 0.72);
-              topHeight = clamp01(cum * 0.45);
+          if (landCheck < 0.35) {
+            const tradePatch = noiseCloud.fbm(sx * 4.5 + c1 * 0.45, sy * 4.8, sz * 4.5 + c3 * 0.45, 2) * 0.5 + 0.5;
+            if (tradePatch > 0.43) {
+              const cells = noiseB.fbm(sx * 22.0 + c1 * 0.8, sy * 22.0, sz * 22.0 + c3 * 0.8, 3) * 0.5 + 0.5;
+              const cum = smoothstep(0.54, 0.82, cells * 0.78 + tradePatch * 0.36) * (tradeBelt + stratDeck * 0.5);
+              cumulusCells = clamp01(cum * 1.1);
+              cirrusVeil = clamp01(cum * 0.16);
+              alpha = clamp01(cum * 0.78);
+              topHeight = clamp01(cum * 0.52);
             }
           }
         }
 
         const p4 = (y * cW + x) * 4;
         cData[p4]     = (topHeight * 255 + 0.5) | 0;
-        cData[p4 + 1] = 250;
-        cData[p4 + 2] = 255;
-        cData[p4 + 3] = (alpha * 238 + 0.5) | 0;
+        cData[p4 + 1] = (cirrusVeil * 255 + 0.5) | 0;
+        cData[p4 + 2] = (cumulusCells * 255 + 0.5) | 0;
+        cData[p4 + 3] = (alpha * 244 + 0.5) | 0;
       }
     }
     const pct = 74 + Math.round((yEnd / cH) * 18);

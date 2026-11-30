@@ -16,7 +16,7 @@ export function drawPremProfileChart(activeLayerId) {
   ctx.scale(dpr, dpr);
   ctx.clearRect(0, 0, cw, ch);
 
-  const padL = 26, padR = 26, padT = 10, padB = 20;
+  const padL = 26, padR = 34, padT = 10, padB = 20;
   const pw = cw - padL - padR;
   const ph = ch - padT - padB;
   const xOf = (depthKm) => padL + (depthKm / 6371.0) * pw;

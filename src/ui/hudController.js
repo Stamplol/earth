@@ -223,7 +223,13 @@ export function createHudController({
 
   function getResponsiveDistMultiplier() {
     if (window.innerWidth >= 768) return 1.0;
-    return Math.min(1.56, Math.max(1.22, 0.78 / Math.max(0.42, camera.aspect)));
+    return Math.min(1.68, Math.max(1.26, 0.84 / Math.max(0.42, camera.aspect)));
+  }
+
+  function getMobileFullPortraitDist(baseDist) {
+    if (window.innerWidth >= 768) return baseDist;
+    const aspect = Math.max(0.40, window.innerWidth / Math.max(1, window.innerHeight));
+    return Math.max(9.6, Math.min(14.2, Math.max(baseDist * 1.45, 5.85 / aspect)));
   }
 
   function getActiveHeroSpinGroup() {
@@ -254,6 +260,8 @@ export function createHudController({
 
     if (mode === 'full') {
       document.body.classList.remove('drawer-open', 'sheet-expanded');
+      const sheetHint = document.getElementById('sheet-handle-hint');
+      if (sheetHint) sheetHint.textContent = 'แตะเพื่อขยายรายละเอียด';
       state.activeLayer = 'overview';
       renderDrawerContent('overview');
       if (state.userAutoRotateOverride !== false) {
@@ -263,7 +271,7 @@ export function createHudController({
       const baseDist = cfg.hasRings ? 8.6 : 6.2;
       const curDir = camera.position.clone().normalize();
       if (curDir.lengthSq() < 0.1) curDir.set(0, 0.25, 1).normalize();
-      state.targetCamPos.copy(curDir.multiplyScalar(baseDist * getResponsiveDistMultiplier()));
+      state.targetCamPos.copy(curDir.multiplyScalar(getMobileFullPortraitDist(baseDist)));
       state.isCameraAnimating = true;
     } else {
       dismissHintBanner();
@@ -463,8 +471,43 @@ export function createHudController({
     }
   });
 
+  const sheetHintEl = document.getElementById('sheet-handle-hint');
+  const setSheetExpanded = (expanded) => {
+    document.body.classList.toggle('sheet-expanded', expanded);
+    if (sheetHintEl) {
+      sheetHintEl.textContent = expanded ? 'แตะหรือปัดลงเพื่อย่อ' : 'แตะหรือปัดขึ้นเพื่อขยาย';
+    }
+  };
+
+  let sheetTouchStartY = null;
+  let sheetSwipeHandled = false;
+  sheetHandle.addEventListener('touchstart', (e) => {
+    if (e.touches.length === 1) {
+      sheetTouchStartY = e.touches[0].clientY;
+      sheetSwipeHandled = false;
+    }
+  }, { passive: true });
+  sheetHandle.addEventListener('touchmove', (e) => {
+    if (sheetTouchStartY === null || sheetSwipeHandled || e.touches.length !== 1) return;
+    const dy = e.touches[0].clientY - sheetTouchStartY;
+    if (dy < -24) {
+      setSheetExpanded(true);
+      sheetSwipeHandled = true;
+    } else if (dy > 24) {
+      if (document.body.classList.contains('sheet-expanded')) {
+        setSheetExpanded(false);
+      } else {
+        setViewMode('full');
+      }
+      sheetSwipeHandled = true;
+    }
+  }, { passive: true });
   sheetHandle.addEventListener('click', () => {
-    document.body.classList.toggle('sheet-expanded');
+    if (sheetSwipeHandled) {
+      sheetSwipeHandled = false;
+      return;
+    }
+    setSheetExpanded(!document.body.classList.contains('sheet-expanded'));
   });
 
   return {

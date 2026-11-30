@@ -42,7 +42,9 @@ async function initApp() {
   scene.background = new THREE.Color(0x02050c);
 
   const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 520);
-  camera.position.set(0, 1.35, window.innerWidth < 768 ? 9.4 : 6.2);
+  const initAspect = Math.max(0.40, window.innerWidth / Math.max(1, window.innerHeight));
+  const initCamZ = window.innerWidth < 768 ? Math.max(9.6, Math.min(14.2, 5.85 / initAspect)) : 6.2;
+  camera.position.set(0, 1.35, initCamZ);
 
   // OrbitControls
   const controls = new OrbitControls(camera, renderer.domElement);
@@ -541,7 +543,8 @@ async function initApp() {
         const offsetX = Math.round(384 * 0.52 * state.drawerOffsetFrac);
         camera.setViewOffset(vw, vh, offsetX, 0, vw, vh);
       } else {
-        const offsetY = Math.round(vh * 0.24 * state.drawerOffsetFrac);
+        const sheetFrac = document.body.classList.contains('sheet-expanded') ? 0.34 : 0.21;
+        const offsetY = Math.round(vh * sheetFrac * state.drawerOffsetFrac);
         camera.setViewOffset(vw, vh, 0, offsetY, vw, vh);
       }
     } else {

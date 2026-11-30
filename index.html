@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>โลก 3 มิติ โครงสร้างทางธรณีวิทยา และระบบสุริยะ | 3D Earth &amp; Solar System</title>
   <meta name="description" content="เว็บแอปพลิเคชันจำลองโลก 3 มิติแบบโต้ตอบได้ พร้อมผ่าตัดโครงสร้างภายในทางธรณีวิทยาและคำอธิบายภาษาไทย" />
 
@@ -167,8 +167,9 @@
 
   <!-- Right-Side Property Inspector (Desktop) & Bottom Sheet (Mobile) -->
   <aside id="info-drawer" aria-label="ข้อมูลโครงสร้างทางธรณีวิทยา">
-    <div class="drawer-sheet-handle" id="sheet-handle" title="แตะเพื่อขยาย/ย่อหน้าต่าง">
+    <div class="drawer-sheet-handle" id="sheet-handle" title="แตะหรือปัดเพื่อขยาย/ย่อหน้าต่าง">
       <span></span>
+      <small id="sheet-handle-hint">แตะเพื่อขยายรายละเอียด</small>
     </div>
 
     <div class="drawer-header">
@@ -291,7 +292,10 @@
         <div class="imp-panel-kicker">PROJECT IMPACTOR // RK4 PHYSICS</div>
         <div class="imp-panel-title">เครื่องยิงดาวเคราะห์น้อย (Customizer)</div>
       </div>
-      <span id="imp-active-count" class="imp-badge air">0 IN FLIGHT</span>
+      <div class="imp-panel-actions">
+        <span id="imp-active-count" class="imp-badge air">0 IN FLIGHT</span>
+        <button id="imp-btn-close-lab" class="imp-btn imp-mob-close imp-mobile-only" type="button" aria-label="ปิดหน้าต่างปรับแต่ง">✕</button>
+      </div>
     </div>
 
     <div class="imp-panel-body">
@@ -393,7 +397,10 @@
         <div class="imp-panel-kicker" style="color:#38bdf8;">COLLINS-MELOSH-MARCUS (2005)</div>
         <div class="imp-panel-title">ผลลัพธ์ทางฟิสิกส์ &amp; สถานะโลก</div>
       </div>
-      <span id="imp-earth-status-badge" class="imp-badge ok">HABITABLE</span>
+      <div class="imp-panel-actions">
+        <span id="imp-earth-status-badge" class="imp-badge ok">HABITABLE</span>
+        <button id="imp-btn-close-tel" class="imp-btn imp-mob-close imp-mobile-only" type="button" aria-label="ปิดหน้าต่างฟิสิกส์">✕</button>
+      </div>
     </div>
 
     <div class="imp-panel-body">

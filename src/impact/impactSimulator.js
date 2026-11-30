@@ -775,8 +775,11 @@ export function createImpactSimulator({
     hoverTooltip.classList.remove('visible');
 
     const curDist = camera.position.length();
-    if (curDist < 7.2) {
-      state.targetCamPos.copy(camera.position).normalize().multiplyScalar(8.4);
+    const targetDist = window.innerWidth < 820
+      ? Math.max(10.2, Math.min(14.4, 5.9 / Math.max(0.42, camera.aspect)))
+      : 8.4;
+    if (curDist < targetDist - 0.8) {
+      state.targetCamPos.copy(camera.position).normalize().multiplyScalar(targetDist);
       state.isCameraAnimating = true;
     }
 
@@ -847,8 +850,18 @@ export function createImpactSimulator({
     });
   });
 
-  document.getElementById('imp-btn-fire').addEventListener('click', fireCenterTarget);
-  document.getElementById('imp-btn-swarm').addEventListener('click', fireRandomSwarm);
+  document.getElementById('imp-btn-fire').addEventListener('click', () => {
+    if (window.innerWidth <= 820) {
+      document.body.classList.remove('imp-open-lab', 'imp-open-tel');
+    }
+    fireCenterTarget();
+  });
+  document.getElementById('imp-btn-swarm').addEventListener('click', () => {
+    if (window.innerWidth <= 820) {
+      document.body.classList.remove('imp-open-lab', 'imp-open-tel');
+    }
+    fireRandomSwarm();
+  });
   document.getElementById('imp-btn-reset').addEventListener('click', resetEarth);
   document.getElementById('imp-btn-exit').addEventListener('click', exit);
 
@@ -871,6 +884,12 @@ export function createImpactSimulator({
   document.getElementById('imp-btn-mob-tel').addEventListener('click', () => {
     document.body.classList.toggle('imp-open-tel');
     document.body.classList.remove('imp-open-lab');
+  });
+  document.getElementById('imp-btn-close-lab')?.addEventListener('click', () => {
+    document.body.classList.remove('imp-open-lab');
+  });
+  document.getElementById('imp-btn-close-tel')?.addEventListener('click', () => {
+    document.body.classList.remove('imp-open-tel');
   });
 
   // Secret Unlock Triggers (Zero visible clutter in normal mode)

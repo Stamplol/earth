@@ -40,11 +40,11 @@ export const GLSL_NOISE_3D = /* glsl */ `
   }
 `;
 
-export function createEarthSurfaceMaterial(textures, sunDirUniform, highlightUniforms, cloudOffsetUniform, cloudOpacityUniform, impactUniforms = null) {
+export function createEarthSurfaceMaterial(textures, sunDirUniform, highlightUniforms, cloudOffsetUniform, cloudOpacityUniform, impactUniforms = null, isCutaway = false) {
   const mat = new THREE.MeshStandardMaterial({
     map: textures.albedoMap,
     normalMap: textures.normalMap,
-    normalScale: new THREE.Vector2(1.22, 1.22),
+    normalScale: new THREE.Vector2(1.36, 1.36),
     roughnessMap: textures.roughnessMap,
     roughness: 1.0,
     metalness: 0.04,
@@ -61,6 +61,10 @@ export function createEarthSurfaceMaterial(textures, sunDirUniform, highlightUni
 
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uSunDir = sunDirUniform;
+    shader.uniforms.uDemTex = { value: textures.demTex };
+    shader.uniforms.uAuxTex = { value: textures.auxTex || textures.roughnessMap };
+    shader.uniforms.uDemTexel = { value: new THREE.Vector2(1.0 / (textures.texW || 4096), 1.0 / (textures.texH || 2048)) };
+    shader.uniforms.uIsCutaway = { value: isCutaway ? 1.0 : 0.0 };
     shader.uniforms.uCityLights = { value: textures.cityLightsMap };
     shader.uniforms.uCloudMap = { value: textures.cloudMap };
     shader.uniforms.uCloudOffset = cloudOffsetUniform;
@@ -78,12 +82,52 @@ export function createEarthSurfaceMaterial(textures, sunDirUniform, highlightUni
         '#include <common>',
         /* glsl */ `
         #include <common>
+        uniform sampler2D uDemTex;
+        uniform vec2 uDemTexel;
+        uniform float uIsCutaway;
         varying vec3 vWorldPosEarth;
         varying vec3 vWorldNormEarth;
         varying vec3 vWorldTanEarth;
         varying vec3 vWorldBitanEarth;
         varying vec3 vLocalDirEarth;
         varying vec2 vEarthUv;
+        varying float vElevM;
+
+        float unpackDemVertM(vec2 uvCoord) {
+          vec4 t = texture2D(uDemTex, vec2(fract(uvCoord.x), clamp(uvCoord.y, 0.0004, 0.9996)));
+          return floor(t.r * 255.0 + 0.5) * 256.0 + floor(t.g * 255.0 + 0.5) - 11500.0;
+        }
+
+        float sampleDemVertBilinear(vec2 uvCoord) {
+          vec2 texSize = 1.0 / uDemTexel;
+          vec2 p = uvCoord * texSize - 0.5;
+          vec2 f = fract(p);
+          vec2 b = (floor(p) + 0.5) * uDemTexel;
+          float h00 = unpackDemVertM(b);
+          float h10 = unpackDemVertM(b + vec2(uDemTexel.x, 0.0));
+          float h01 = unpackDemVertM(b + vec2(0.0, uDemTexel.y));
+          float h11 = unpackDemVertM(b + uDemTexel);
+          return mix(mix(h00, h10, f.x), mix(h01, h11, f.x), f.y);
+        }
+        `
+      )
+      .replace(
+        '#include <begin_vertex>',
+        /* glsl */ `
+        #include <begin_vertex>
+        float demVertM = sampleDemVertBilinear(uv);
+        vElevM = demVertM;
+        if (length(position) > 1.98) {
+          float normLand = clamp(demVertM / 8850.0, 0.0, 1.0);
+          float dispR = pow(normLand, 0.82) * 0.0175;
+          if (uIsCutaway > 0.5) {
+            float nearYCut = (position.x >= -0.06 && position.z >= -0.06) ? abs(position.y) : 9.9;
+            float nearXCut = (position.y >= -0.06 && position.z >= -0.06) ? abs(position.x) : 9.9;
+            float nearZCut = (position.x >= -0.06 && position.y >= -0.06) ? abs(position.z) : 9.9;
+            dispR *= smoothstep(0.0, 0.08, min(nearYCut, min(nearXCut, nearZCut)));
+          }
+          transformed += normalize(position) * dispR;
+        }
         `
       )
       .replace(
@@ -110,6 +154,9 @@ export function createEarthSurfaceMaterial(textures, sunDirUniform, highlightUni
         #include <common>
         ${GLSL_NOISE_3D}
         uniform vec3 uSunDir;
+        uniform sampler2D uDemTex;
+        uniform sampler2D uAuxTex;
+        uniform vec2 uDemTexel;
         uniform sampler2D uCityLights;
         uniform sampler2D uCloudMap;
         uniform float uCloudOffset;
@@ -127,21 +174,72 @@ export function createEarthSurfaceMaterial(textures, sunDirUniform, highlightUni
         varying vec3 vWorldBitanEarth;
         varying vec3 vLocalDirEarth;
         varying vec2 vEarthUv;
+        varying float vElevM;
+
+        float unpackDemFragM(vec2 uvCoord) {
+          vec4 t = texture2D(uDemTex, vec2(fract(uvCoord.x), clamp(uvCoord.y, 0.0004, 0.9996)));
+          return floor(t.r * 255.0 + 0.5) * 256.0 + floor(t.g * 255.0 + 0.5) - 11500.0;
+        }
         `
       )
       .replace(
         '#include <map_fragment>',
         /* glsl */ `
         #include <map_fragment>
-        // Projected Multi-Tap Cloud Parallax Shadow on Continents & Oceans below cloud shell
-        float cloudShadowAtten = 0.0;
+        vec3 auxSample = texture2D(uAuxTex, vEarthUv).rgb;
+        float tpiSigned = (auxSample.r - 0.5) * 2.0;
+        float surfRoughVal = auxSample.g;
+        float cliffSlope = auxSample.b;
+
         vec3 sunW = normalize(uSunDir);
         vec3 nW = normalize(vWorldNormEarth);
         float nSun = dot(nW, sunW);
+        vec3 tW = normalize(vWorldTanEarth);
+        vec3 bW = normalize(vWorldBitanEarth);
+        float cosLatE = max(0.24, sin(vEarthUv.y * 3.14159265));
+
+        // 1) Full-60s Topographic Canyon Incision AO + Steep Escarpment Strata Detail
+        if (surfRoughVal > 0.42) {
+          float canyonAO = mix(1.0, 0.72, smoothstep(-0.06, -0.78, tpiSigned));
+          float crestCatch = mix(1.0, 1.07, smoothstep(0.10, 0.65, tpiSigned));
+          diffuseColor.rgb *= canyonAO * crestCatch;
+
+          if (cliffSlope > 0.14) {
+            float strataNoise = snoise(vLocalDirEarth * 240.0 + vec3(vElevM * 0.008));
+            diffuseColor.rgb *= (1.0 + strataNoise * 0.11 * smoothstep(0.14, 0.55, cliffSlope));
+          }
+        }
+
+        // 2) Real-Time 4-Tap Directional Terrain & Canyon Rim Self-Shadowing against ETOPO 2022 DEM
+        if (nSun > -0.02 && surfRoughVal > 0.42) {
+          vec2 sunStepDir = vec2(dot(sunW, tW) / cosLatE, dot(sunW, bW) * 2.0);
+          float sDirLen = length(sunStepDir);
+          if (sDirLen > 0.0001) {
+            sunStepDir /= sDirLen;
+            float sinElev = clamp(nSun, 0.02, 0.99);
+            float cosElev = sqrt(max(0.02, 1.0 - sinElev * sinElev));
+            float raySlope = sinElev / cosElev;
+            float rayMetersPerTexel = (9780.0 * raySlope) / 2.8;
+            float centerM = unpackDemFragM(vEarthUv);
+            float maxOcc = 0.0;
+            for (int st = 0; st < 4; st++) {
+              float distT = st == 0 ? 1.1 : (st == 1 ? 2.4 : (st == 2 ? 4.4 : 7.5));
+              vec2 sUv = vec2(
+                fract(vEarthUv.x + sunStepDir.x * distT * uDemTexel.x),
+                clamp(vEarthUv.y + sunStepDir.y * distT * uDemTexel.y, 0.001, 0.999)
+              );
+              float sElev = unpackDemFragM(sUv);
+              float rayH = centerM + distT * rayMetersPerTexel;
+              float occ = smoothstep(0.0, 320.0, sElev - rayH);
+              maxOcc = max(maxOcc, occ * (1.0 - float(st) * 0.14));
+            }
+            diffuseColor.rgb *= (1.0 - maxOcc * 0.60);
+          }
+        }
+
+        // 3) Projected Multi-Tap Cloud Parallax Shadow on Continents & Oceans below cloud shell
+        float cloudShadowAtten = 0.0;
         if (nSun > -0.05 && uCloudOpacity > 0.01) {
-          vec3 tW = normalize(vWorldTanEarth);
-          vec3 bW = normalize(vWorldBitanEarth);
-          float cosLatE = max(0.28, sin(vEarthUv.y * 3.14159265));
           vec2 sunProj = vec2(dot(sunW, tW) / cosLatE, dot(sunW, bW) * 2.0);
           float parallax = 0.0046 / max(0.22, nSun + 0.16);
           vec2 shadowUv1 = vec2(
@@ -160,7 +258,7 @@ export function createEarthSurfaceMaterial(textures, sunDirUniform, highlightUni
           diffuseColor.rgb *= (1.0 - 0.38 * cloudShadowAtten);
         }
 
-        // Procedural Rotating Asteroid Impact Scars, Ejecta Blankets & Crustal Melt
+        // 4) Procedural Rotating Asteroid Impact Scars, Ejecta Blankets & Crustal Melt
         float impCharMask = 0.0;
         vec3 impMagmaGlow = vec3(0.0);
         if (uImpactCount > 0 || uGlobalMelt > 0.001) {
@@ -176,7 +274,6 @@ export function createEarthSurfaceMaterial(textures, sunDirUniform, highlightUni
             if (rad <= 0.0001) continue;
 
             float cosAng = clamp(dot(lDir, imp.xyz), -1.0, 1.0);
-            // Quick angular cull for performance
             float maxCos = cos(min(3.14, rad * 3.0));
             if (cosAng < maxCos) continue;
 
@@ -189,19 +286,16 @@ export function createEarthSurfaceMaterial(textures, sunDirUniform, highlightUni
             float isOcean = meta.z;
             float isAirburst = meta.w;
 
-            // Cooling curve: massive craters remain molten much longer
             float coolRate = mix(0.055, 0.004, clamp(rad * 4.5, 0.0, 1.0));
             float heat = heatPower * exp(-age * coolRate);
 
             if (isAirburst > 0.5) {
-              // Atmospheric airburst: scorched blast circle + quick cooling flash
               float scorch = smoothstep(1.35, 0.15, normDist) * 0.52;
               diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.11, 0.09, 0.08), scorch * (1.0 - isOcean * 0.7));
               float airGlow = smoothstep(1.15, 0.0, normDist) * heat * exp(-age * 0.28);
               impMagmaGlow += vec3(1.0, 0.62, 0.25) * airGlow * 2.2;
               impCharMask = max(impCharMask, scorch);
             } else {
-              // Surface crater: molten central pit + raised rim + radial ejecta blanket
               float insidePit = smoothstep(1.04, 0.68, normDist);
               float rimBand = exp(-pow((normDist - 0.96) / 0.16, 2.0));
               float ejectaRay = smoothstep(2.55, 0.95, normDist) * smoothstep(-0.15, 0.55, fbm3(lDir * 38.0 + imp.xyz * 9.0));
@@ -214,7 +308,6 @@ export function createEarthSurfaceMaterial(textures, sunDirUniform, highlightUni
               diffuseColor.rgb = mix(diffuseColor.rgb, rimCol, rimBand * 0.62);
               diffuseColor.rgb = mix(diffuseColor.rgb, basaltCol, insidePit * 0.92);
 
-              // Incandescent molten pool + glowing crustal fracture veins
               float crackPattern = smoothstep(0.18, 0.62, abs(fbm3(lDir * 44.0 + vec3(uImpactTime * 0.04))));
               float coreHeat = smoothstep(0.95, 0.08, normDist) * heat;
               float veinHeat = smoothstep(1.38, 0.35, normDist) * (1.0 - crackPattern) * heat * 0.85;
@@ -228,7 +321,6 @@ export function createEarthSurfaceMaterial(textures, sunDirUniform, highlightUni
             }
           }
 
-          // Global planetary melt / magma ocean transition for planet-killer cumulative hits
           if (uGlobalMelt > 0.001) {
             float gm = clamp(uGlobalMelt, 0.0, 1.0);
             float plateNoise = fbm3(lDir * 10.5 + vec3(uImpactTime * 0.015));
@@ -245,7 +337,18 @@ export function createEarthSurfaceMaterial(textures, sunDirUniform, highlightUni
         '#include <roughnessmap_fragment>',
         /* glsl */ `
         #include <roughnessmap_fragment>
+        float waterMaskFrag = smoothstep(0.45, 0.36, surfRoughVal);
+        float smoothSeaRough = clamp(0.37 + snoise(vLocalDirEarth * 85.0) * 0.025 + snoise(vLocalDirEarth * 210.0) * 0.015, 0.31, 0.43);
+        roughnessFactor = mix(roughnessFactor, smoothSeaRough, waterMaskFrag);
         roughnessFactor = mix(roughnessFactor, 0.94, clamp(cloudShadowAtten * 1.15, 0.0, 0.95));
+        `
+      )
+      .replace(
+        '#include <normal_fragment_maps>',
+        /* glsl */ `
+        vec3 smoothWaterGeomN = normal;
+        #include <normal_fragment_maps>
+        normal = normalize(mix(normal, smoothWaterGeomN, waterMaskFrag));
         `
       )
       .replace(
@@ -256,10 +359,9 @@ export function createEarthSurfaceMaterial(textures, sunDirUniform, highlightUni
         float sunDot = dot(wNorm, normalize(uSunDir));
         float nightMask = smoothstep(0.08, -0.22, sunDot);
         vec3 cityCol = texture2D(uCityLights, vEarthUv).rgb;
-        totalEmissiveRadiance += cityCol * nightMask * 1.9 * (1.0 - clamp(impCharMask, 0.0, 1.0));
+        totalEmissiveRadiance += cityCol * nightMask * 2.15 * (1.0 - clamp(impCharMask, 0.0, 1.0));
         totalEmissiveRadiance += impMagmaGlow;
 
-        // Subtle atmospheric Rayleigh horizon scatter & twilight terminator tint
         vec3 viewDirW = normalize(cameraPosition - vWorldPosEarth);
         float fresnel = pow(1.0 - max(dot(wNorm, viewDirW), 0.0), 3.6);
         float dayGlow = smoothstep(-0.25, 0.45, sunDot);
@@ -267,7 +369,6 @@ export function createEarthSurfaceMaterial(textures, sunDirUniform, highlightUni
         vec3 atmoRim = mix(vec3(0.18, 0.56, 1.0), vec3(0.95, 0.42, 0.16), clamp(twilightBand * 0.45 + uGlobalMelt * 0.85, 0.0, 1.0));
         totalEmissiveRadiance += atmoRim * fresnel * (0.08 + 0.52 * dayGlow);
 
-        // Hover / Selected highlight
         totalEmissiveRadiance += uHighlightColor * uHighlight * 0.35;
         `
       );

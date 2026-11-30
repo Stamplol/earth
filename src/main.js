@@ -51,7 +51,7 @@ async function initApp() {
   controls.enableDamping = true;
   controls.dampingFactor = 0.05;
   controls.enablePan = false;
-  controls.minDistance = 2.8;
+  controls.minDistance = 2.32;
   controls.maxDistance = 24.0;
   controls.rotateSpeed = 0.72;
   controls.zoomSpeed = 0.85;

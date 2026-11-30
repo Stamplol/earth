@@ -102,23 +102,26 @@ export function sampleEarthTerrain(localDir, textures) {
 
   const ix = Math.floor(u * textures.texW) % textures.texW;
   const iy = Math.min(textures.texH - 1, Math.max(0, Math.floor(vCanvas * textures.texH)));
-  const hVal = textures.heightField ? textures.heightField[iy * textures.texW + ix] : 0;
-  const isOcean = hVal < 0;
+  const idx = iy * textures.texW + ix;
+  const hVal = textures.heightField ? textures.heightField[idx] : 0;
+  const isOcean = textures.waterMask ? textures.waterMask[idx] === 1 : hVal < 0;
 
-  let elevKm = isOcean ? -3.8 : 0.6;
+  let elevKm = hVal;
   let mohoKm = isOcean ? 11.5 : 38.0;
   if (textures.sciGrids) {
-    elevKm = sampleAlignedGrid(textures.sciGrids.elevKm, textures.sgW, textures.sgH, u, vCanvas);
+    if (!textures.heightField) {
+      elevKm = sampleAlignedGrid(textures.sciGrids.elevKm, textures.sgW, textures.sgH, u, vCanvas);
+    }
     mohoKm = Math.max(6.0, sampleAlignedGrid(textures.sciGrids.mohoKm, textures.sgW, textures.sgH, u, vCanvas));
   }
-  const waterDepthM = isOcean ? Math.max(200, Math.abs(Math.min(-0.2, elevKm)) * 1000) : 0;
+  const waterDepthM = isOcean ? Math.max(50, Math.abs(Math.min(-0.05, elevKm)) * 1000) : 0;
   const targetRho = isOcean ? 2950 : 2750;
 
   return {
     lat, lon, isOcean, elevKm, mohoKm, waterDepthM, targetRho,
     coordStr: `${Math.abs(lat).toFixed(1)}°${lat >= 0 ? 'N' : 'S'}, ${Math.abs(lon).toFixed(1)}°${lon >= 0 ? 'E' : 'W'}`,
     terrainStr: isOcean
-      ? `มหาสมุทรลึก ${(waterDepthM / 1000).toFixed(1)} km · Moho ${mohoKm.toFixed(0)} km`
-      : `ทวีป (${elevKm >= 0 ? '+' : ''}${elevKm.toFixed(1)} km) · Moho ${mohoKm.toFixed(0)} km`
+      ? `มหาสมุทรลึก ${(waterDepthM / 1000).toFixed(2)} km · Moho ${mohoKm.toFixed(0)} km`
+      : `ทวีป (${elevKm >= 0 ? '+' : ''}${elevKm.toFixed(2)} km) · Moho ${mohoKm.toFixed(0)} km`
   };
 }

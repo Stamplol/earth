@@ -147,7 +147,8 @@ export function createEarthAssembly({
   };
 
   // Shared Materials
-  const earthSurfaceMat = createEarthSurfaceMaterial(textures, uSunDir, layerUniforms.crust, uCloudOffset, uCloudOpacity, impactUniforms);
+  const earthSurfaceMat = createEarthSurfaceMaterial(textures, uSunDir, layerUniforms.crust, uCloudOffset, uCloudOpacity, impactUniforms, false);
+  const cutSurfaceMat   = createEarthSurfaceMaterial(textures, uSunDir, layerUniforms.crust, uCloudOffset, uCloudOpacity, impactUniforms, true);
   const crustCutMat     = createGeologicalSectionMaterial(0, textures, uSunDir, uTime, layerUniforms.crust);
   const upperMantleMat  = createGeologicalSectionMaterial(1, textures, uSunDir, uTime, layerUniforms.upper_mantle);
   const lowerMantleMat  = createGeologicalSectionMaterial(2, textures, uSunDir, uTime, layerUniforms.lower_mantle);
@@ -158,7 +159,7 @@ export function createEarthAssembly({
   const fullGlobeGroup = new THREE.Group();
   earthSpinGroup.add(fullGlobeGroup);
 
-  const fullEarthGeo = new THREE.SphereGeometry(R_CRUST_OUT, 96, 64);
+  const fullEarthGeo = new THREE.SphereGeometry(R_CRUST_OUT, 256, 128);
   const fullEarthMesh = new THREE.Mesh(fullEarthGeo, earthSurfaceMat);
   fullEarthMesh.userData.layerId = 'crust';
   fullGlobeGroup.add(fullEarthMesh);
@@ -187,8 +188,8 @@ export function createEarthAssembly({
 
   // Layer Meshes
   const crustMesh = new THREE.Mesh(
-    build78ShellGeometry(R_CRUST_IN, R_CRUST_OUT, 84),
-    [earthSurfaceMat, crustCutMat]
+    build78ShellGeometry(R_CRUST_IN, R_CRUST_OUT, 144),
+    [cutSurfaceMat, crustCutMat]
   );
   crustMesh.userData.layerId = 'crust';
   layerGroups.crust.add(crustMesh);
@@ -251,9 +252,9 @@ export function createEarthAssembly({
   const wedgeGroup = new THREE.Group();
   cutawayGroup.add(wedgeGroup);
 
-  const wedgeEarthMat = earthSurfaceMat.clone();
+  const wedgeEarthMat = cutSurfaceMat.clone();
   wedgeEarthMat.transparent = true;
-  wedgeEarthMat.onBeforeCompile = earthSurfaceMat.onBeforeCompile;
+  wedgeEarthMat.onBeforeCompile = cutSurfaceMat.onBeforeCompile;
 
   const makeWedgeCutMat = (baseMat) => {
     const m = baseMat.clone();
@@ -268,7 +269,7 @@ export function createEarthAssembly({
   const wedgeOCoreMat = makeWedgeCutMat(outerCoreMat);
 
   const wedgeCrustMesh = new THREE.Mesh(
-    build18WedgeGeometry(R_CRUST_IN, R_CRUST_OUT, 36),
+    build18WedgeGeometry(R_CRUST_IN, R_CRUST_OUT, 64),
     [wedgeEarthMat, wedgeCrustCutMat]
   );
   const wedgeUMantMesh = new THREE.Mesh(

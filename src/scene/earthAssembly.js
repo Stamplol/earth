@@ -35,23 +35,86 @@ export function createEarthAssembly({
   heroStageGroup.add(earthTiltGroup);
 
   // Moon Companion around Earth (NASA: a = 384,400 km, R = 1,737.4 km, 5.1° inclination)
-  const moonTex = getProceduralPlanetTextures('moon', false);
+  const moonTex = getProceduralPlanetTextures('moon', true);
   const earthMoonPivot = new THREE.Group();
   earthMoonPivot.rotation.z = THREE.MathUtils.degToRad(5.1);
   earthMoonPivot.rotation.y = 0.72;
   heroStageGroup.add(earthMoonPivot);
 
+  const moonMat = new THREE.MeshStandardMaterial({
+    map: moonTex.albedoMap,
+    normalMap: moonTex.normalMap || null,
+    normalScale: new THREE.Vector2(1.15, 1.15),
+    bumpMap: moonTex.normalMap ? null : moonTex.bumpMap,
+    bumpScale: 0.02,
+    roughness: 0.96,
+    metalness: 0.01
+  });
+  moonMat.onBeforeCompile = (shader) => {
+    shader.uniforms.uSunDir = uSunDir;
+    shader.vertexShader = shader.vertexShader
+      .replace(
+        '#include <common>',
+        /* glsl */ `
+        #include <common>
+        varying vec3 vMoonWorldPos;
+        varying vec3 vMoonWorldNorm;
+        `
+      )
+      .replace(
+        '#include <worldpos_vertex>',
+        /* glsl */ `
+        #include <worldpos_vertex>
+        vec4 mWp = modelMatrix * vec4(transformed, 1.0);
+        vMoonWorldPos = mWp.xyz;
+        vMoonWorldNorm = normalize(mat3(modelMatrix) * objectNormal);
+        `
+      );
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        '#include <common>',
+        /* glsl */ `
+        #include <common>
+        uniform vec3 uSunDir;
+        varying vec3 vMoonWorldPos;
+        varying vec3 vMoonWorldNorm;
+        `
+      )
+      .replace(
+        '#include <map_fragment>',
+        /* glsl */ `
+        #include <map_fragment>
+        // Hapke/Lommel-Seeliger matte dusty regolith opposition lift
+        vec3 mN = normalize(vMoonWorldNorm);
+        vec3 mSun = normalize(uSunDir);
+        vec3 mV = normalize(cameraPosition - vMoonWorldPos);
+        float mNdl = dot(mN, mSun);
+        float mNdv = max(dot(mN, mV), 0.05);
+        float lommel = smoothstep(-0.08, 0.55, mNdl) / max(0.35, max(mNdl, 0.0) + mNdv);
+        diffuseColor.rgb *= (0.94 + clamp(lommel * 0.28, 0.0, 0.36));
+        `
+      )
+      .replace(
+        '#include <emissivemap_fragment>',
+        /* glsl */ `
+        #include <emissivemap_fragment>
+        // Subtle blue-tinted Earthshine illuminating the Moon's Earth-facing night hemisphere
+        vec3 mNormW = normalize(vMoonWorldNorm);
+        vec3 earthBounceDir = normalize(-vMoonWorldPos);
+        float earthFacing = smoothstep(-0.15, 0.85, dot(mNormW, earthBounceDir));
+        float darkMoonMask = smoothstep(0.18, -0.35, dot(mNormW, normalize(uSunDir)));
+        totalEmissiveRadiance += diffuseColor.rgb * vec3(0.16, 0.28, 0.52) * earthFacing * darkMoonMask * 0.24;
+        `
+      );
+  };
+
   const earthMoonMesh = new THREE.Mesh(
-    new THREE.SphereGeometry(0.46, 36, 24),
-    new THREE.MeshStandardMaterial({
-      map: moonTex.albedoMap,
-      bumpMap: moonTex.bumpMap,
-      bumpScale: 0.025,
-      roughness: 0.92,
-      metalness: 0.02
-    })
+    new THREE.SphereGeometry(0.46, 64, 48),
+    moonMat
   );
   earthMoonMesh.position.set(8.6, 0, 0);
+  // Tidally lock near-side lunar Maria facing Earth (at local -X toward origin)
+  earthMoonMesh.rotation.y = -Math.PI / 2;
   earthMoonPivot.add(earthMoonMesh);
 
   const earthSpinGroup = new THREE.Group();

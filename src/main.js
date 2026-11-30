@@ -3,7 +3,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { clamp01, smoothstep, lerp } from './core/math.js';
 import { SOLAR_SYSTEM_BODIES, LAYER_META_SHORT } from './data/educationalData.js';
 import { generateAllProceduralTextures } from './graphics/earthTextures.js';
-import { createSunPhotosphereMaterial } from './graphics/planetShaders.js';
+import { createSunPhotosphereMaterial, createSunCoronaMaterial } from './graphics/planetShaders.js';
 import { createStarfield } from './graphics/starfield.js';
 import { createEarthAssembly } from './scene/earthAssembly.js';
 import { createSunHaloCanvas, createSolarSystemManager } from './scene/solarSystemBuilder.js';
@@ -96,10 +96,17 @@ async function initApp() {
   // Visible Distant 3D Sun in Hero Sky
   const heroSunGroup = new THREE.Group();
   const distantSunMesh = new THREE.Mesh(
-    new THREE.SphereGeometry(1.75, 32, 24),
+    new THREE.SphereGeometry(2.15, 48, 36),
     createSunPhotosphereMaterial(uTime)
   );
   heroSunGroup.add(distantSunMesh);
+
+  const distantSunCoronaMesh = new THREE.Mesh(
+    new THREE.SphereGeometry(3.05, 44, 32),
+    createSunCoronaMaterial(uTime)
+  );
+  heroSunGroup.add(distantSunCoronaMesh);
+
   const sunHaloCanvas = createSunHaloCanvas();
   const heroSunSprite = new THREE.Sprite(new THREE.SpriteMaterial({
     map: new THREE.CanvasTexture(sunHaloCanvas),
@@ -107,7 +114,7 @@ async function initApp() {
     blending: THREE.AdditiveBlending,
     depthWrite: false
   }));
-  heroSunSprite.scale.set(10.5, 10.5, 1.0);
+  heroSunSprite.scale.set(16.5, 16.5, 1.0);
   heroSunGroup.add(heroSunSprite);
   scene.add(heroSunGroup);
 
@@ -428,6 +435,8 @@ async function initApp() {
         earthSpinGroup.rotation.y += dt * 0.085 * spinMul;
         earthMoonPivot.rotation.y += dt * 0.025 * spinMul;
       }
+      distantSunMesh.rotation.y += dt * 0.025;
+      distantSunCoronaMesh.rotation.y -= dt * 0.015;
       uCloudOffset.value = (uCloudOffset.value + dt * 0.0042 * (impactSim.isActive ? Math.max(0, Math.min(4, impactSim.timeScale)) : 1.0)) % 1.0;
 
       const targetCloudOp = state.cloudsEnabled ? (state.viewMode === 'exploded' ? 0.35 : 0.92) : 0.0;

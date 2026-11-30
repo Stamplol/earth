@@ -3,6 +3,7 @@ import { build78ShellGeometry, build18WedgeGeometry, build78CloudGeometry } from
 import { SOLAR_SYSTEM_BODIES, BODY_SWITCH_ORDER } from '../data/educationalData.js';
 import {
   createSunPhotosphereMaterial,
+  createSunCoronaMaterial,
   createPlanetaryInteriorMaterial,
   createPlanetaryAtmosphereMaterial,
   createPlanetaryRingMaterial
@@ -10,15 +11,64 @@ import {
 import { getProceduralPlanetTextures, getProceduralRingTexture } from '../graphics/planetTextures.js';
 
 export function createSunHaloCanvas() {
-  const sunHaloCanvas = new OffscreenCanvas(128, 128);
+  const S = 512;
+  const cx = S / 2;
+  const sunHaloCanvas = new OffscreenCanvas(S, S);
   const shCtx = sunHaloCanvas.getContext('2d');
-  const shGrad = shCtx.createRadialGradient(64, 64, 8, 64, 64, 64);
-  shGrad.addColorStop(0.0, 'rgba(255, 244, 210, 0.92)');
-  shGrad.addColorStop(0.28, 'rgba(255, 196, 85, 0.42)');
-  shGrad.addColorStop(0.62, 'rgba(255, 125, 30, 0.12)');
-  shGrad.addColorStop(1.0, 'rgba(255, 90, 0, 0.0)');
+
+  // Rich soft astronomical radial corona + golden inner solar aureole
+  const shGrad = shCtx.createRadialGradient(cx, cx, 10, cx, cx, cx);
+  shGrad.addColorStop(0.0,  'rgba(255, 253, 240, 0.98)');
+  shGrad.addColorStop(0.14, 'rgba(255, 232, 168, 0.78)');
+  shGrad.addColorStop(0.32, 'rgba(255, 178, 72, 0.36)');
+  shGrad.addColorStop(0.58, 'rgba(248, 114, 24, 0.11)');
+  shGrad.addColorStop(0.84, 'rgba(220, 70, 10, 0.025)');
+  shGrad.addColorStop(1.0,  'rgba(255, 90, 0, 0.0)');
   shCtx.fillStyle = shGrad;
-  shCtx.fillRect(0, 0, 128, 128);
+  shCtx.fillRect(0, 0, S, S);
+
+  // Subtle organic coronal streamers & delicate orbital diffraction rays
+  shCtx.save();
+  shCtx.translate(cx, cx);
+  shCtx.globalCompositeOperation = 'lighter';
+
+  // Soft 18-lobe corona fan
+  for (let i = 0; i < 18; i++) {
+    const ang = (i / 18) * Math.PI * 2 + Math.sin(i * 2.17) * 0.14;
+    const len = cx * (0.48 + 0.38 * Math.abs(Math.sin(i * 1.63 + 0.4)));
+    shCtx.save();
+    shCtx.rotate(ang);
+    const rg = shCtx.createLinearGradient(0, 0, len, 0);
+    rg.addColorStop(0.0, 'rgba(255, 230, 160, 0.13)');
+    rg.addColorStop(0.35, 'rgba(255, 175, 72, 0.06)');
+    rg.addColorStop(1.0, 'rgba(255, 120, 20, 0.0)');
+    shCtx.fillStyle = rg;
+    shCtx.beginPath();
+    shCtx.moveTo(0, -10);
+    shCtx.lineTo(len, 0);
+    shCtx.lineTo(0, 10);
+    shCtx.closePath();
+    shCtx.fill();
+    shCtx.restore();
+  }
+
+  // Crisp subtle 4-way optical camera diffraction spikes
+  for (const ang of [0.06, Math.PI * 0.5 + 0.06]) {
+    shCtx.save();
+    shCtx.rotate(ang);
+    const sg = shCtx.createLinearGradient(-cx * 0.94, 0, cx * 0.94, 0);
+    sg.addColorStop(0.0, 'rgba(255, 220, 150, 0.0)');
+    sg.addColorStop(0.32, 'rgba(255, 225, 165, 0.08)');
+    sg.addColorStop(0.5, 'rgba(255, 250, 230, 0.32)');
+    sg.addColorStop(0.68, 'rgba(255, 225, 165, 0.08)');
+    sg.addColorStop(1.0, 'rgba(255, 220, 150, 0.0)');
+    shCtx.fillStyle = sg;
+    shCtx.beginPath();
+    shCtx.ellipse(0, 0, cx * 0.94, 2.2, 0, 0, Math.PI * 2);
+    shCtx.fill();
+    shCtx.restore();
+  }
+  shCtx.restore();
   return sunHaloCanvas;
 }
 
@@ -93,13 +143,18 @@ export function createSolarSystemManager({
     // Outer Corona or Atmosphere Halo
     let atmoHalo = null;
     if (bodyId === 'sun') {
+      const coronaMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(2.84, 56, 40),
+        createSunCoronaMaterial(uTime)
+      );
+      spinGrp.add(coronaMesh);
       atmoHalo = new THREE.Sprite(new THREE.SpriteMaterial({
         map: new THREE.CanvasTexture(sunHaloCanvas),
         transparent: true,
         blending: THREE.AdditiveBlending,
         depthWrite: false
       }));
-      atmoHalo.scale.set(7.6, 7.6, 1.0);
+      atmoHalo.scale.set(9.2, 9.2, 1.0);
       tiltGrp.add(atmoHalo);
     } else if (cfg.atmoIntensity > 0.05) {
       const aMat = createPlanetaryAtmosphereMaterial(uSunDir, cfg.atmoColor, cfg.atmoIntensity, uAtmoOpacity);
@@ -196,11 +251,17 @@ export function createSolarSystemManager({
 
     // Central Animated Radiant Sun
     const sunMesh = new THREE.Mesh(
-      new THREE.SphereGeometry(2.35, 48, 32),
+      new THREE.SphereGeometry(2.35, 56, 36),
       createSunPhotosphereMaterial(uTime)
     );
     sunMesh.userData.solarBodyId = 'sun';
     root.add(sunMesh);
+
+    const orrCoronaMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(3.32, 48, 32),
+      createSunCoronaMaterial(uTime)
+    );
+    root.add(orrCoronaMesh);
 
     const corona = new THREE.Sprite(new THREE.SpriteMaterial({
       map: new THREE.CanvasTexture(sunHaloCanvas),
@@ -208,7 +269,7 @@ export function createSolarSystemManager({
       blending: THREE.AdditiveBlending,
       depthWrite: false
     }));
-    corona.scale.set(9.8, 9.8, 1.0);
+    corona.scale.set(11.6, 11.6, 1.0);
     root.add(corona);
 
     const clickables = [sunMesh];

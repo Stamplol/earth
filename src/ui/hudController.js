@@ -72,7 +72,7 @@ export function createHudController({
     const rad = THREE.MathUtils.degToRad(deg);
     uSunDir.value.set(Math.cos(rad), 0.28, Math.sin(rad)).normalize();
     sunLight.position.copy(uSunDir.value).multiplyScalar(25);
-    heroSunGroup.position.copy(uSunDir.value).multiplyScalar(86);
+    heroSunGroup.position.set(Math.cos(rad), 0.06, Math.sin(rad)).normalize().multiplyScalar(82);
   }
   updateSunDirection(35);
 

@@ -21,6 +21,7 @@ export function getProceduralPlanetTextures(bodyId, highRes = true) {
   const bCtx = bumpCanvas.getContext('2d');
   const bImg = bCtx.createImageData(W, H);
   const bData = bImg.data;
+  const heightBuf = new Float32Array(W * H);
 
   let cloudCanvas = null, cCtx = null, cImg = null, cData = null;
   if (bodyId === 'venus') {
@@ -30,32 +31,48 @@ export function getProceduralPlanetTextures(bodyId, highRes = true) {
     cData = cImg.data;
   }
 
-  // Deterministic impact crater seeds for rocky cratered worlds (Mercury, Moon, Mars Highlands)
+  // Deterministic impact crater & basin seeds (Mercury, Moon, Mars Highlands)
   let craters = [];
   if (bodyId === 'mercury' || bodyId === 'moon' || bodyId === 'mars') {
-    const cCount = bodyId === 'mars' ? 42 : 75;
+    const cCount = bodyId === 'moon' ? 175 : (bodyId === 'mars' ? 42 : 75);
     let cs = bodyId === 'mercury' ? 8821 : (bodyId === 'moon' ? 4419 : 7193);
     const rnd = () => {
       cs = (Math.imul(1664525, cs) + 1013904223) >>> 0;
       return cs / 4294967296;
     };
     for (let i = 0; i < cCount; i++) {
-      const u = rnd() * 2 - 1;
       const phi = rnd() * Math.PI * 2;
-      const s = Math.sqrt(1 - u * u);
       const minY = bodyId === 'mars' ? -0.95 : -1.0;
-      const maxY = bodyId === 'mars' ? 0.15 : 1.0; // Mars southern cratered highlands
+      const maxY = bodyId === 'mars' ? 0.15 : 1.0;
       const cy = minY + rnd() * (maxY - minY);
       const sc = Math.sqrt(Math.max(0, 1 - cy * cy));
+      const isMicro = bodyId === 'moon' && i >= 65;
+      const rad = isMicro
+        ? 0.015 + Math.pow(rnd(), 2.4) * 0.045
+        : 0.045 + Math.pow(rnd(), 2.6) * 0.18;
       craters.push({
         x: sc * Math.cos(phi),
         y: cy,
         z: sc * Math.sin(phi),
-        r: 0.04 + Math.pow(rnd(), 2.2) * 0.19,
-        ray: rnd() > 0.76
+        r: rad,
+        ray: bodyId === 'moon' ? (!isMicro && i < 14 && rnd() > 0.35) : (rnd() > 0.76),
+        raySeed: rnd() * 6.283
       });
     }
   }
+
+  // Realistic Lunar Maria Basins (Imbrium, Serenitatis, Tranquillitatis, Procellarum, Nectaris, Crisium, Orientale)
+  const lunarBasins = bodyId === 'moon' ? [
+    { x: -0.22, y:  0.54, z:  0.81, rad: 0.56, depth: 0.92 }, // Mare Imbrium
+    { x:  0.26, y:  0.44, z:  0.86, rad: 0.44, depth: 0.88 }, // Mare Serenitatis
+    { x:  0.46, y:  0.14, z:  0.88, rad: 0.42, depth: 0.82 }, // Mare Tranquillitatis
+    { x: -0.62, y:  0.22, z:  0.75, rad: 0.68, depth: 0.85 }, // Oceanus Procellarum
+    { x:  0.54, y: -0.24, z:  0.81, rad: 0.34, depth: 0.74 }, // Mare Fecunditatis / Nectaris
+    { x:  0.74, y:  0.28, z:  0.61, rad: 0.24, depth: 0.90 }, // Mare Crisium
+    { x: -0.46, y: -0.38, z:  0.80, rad: 0.35, depth: 0.76 }, // Mare Humorum / Nubium
+    { x: -0.90, y: -0.30, z: -0.32, rad: 0.36, depth: 0.62 }, // Mare Orientale edge
+    { x:  0.15, y: -0.78, z: -0.60, rad: 0.58, depth: 0.45 }  // South Pole-Aitken basin
+  ] : null;
 
   for (let y = 0; y < H; y++) {
     const v = y / (H - 1);
@@ -75,23 +92,34 @@ export function getProceduralPlanetTextures(bodyId, highRes = true) {
       let r = 128, g = 128, b = 128, hVal = 0.5;
 
       if (bodyId === 'mercury' || bodyId === 'moon') {
-        const baseFbm = noise1.fbm(sx * 3.8, sy * 3.8, sz * 3.8, 4) * 0.5 + 0.5;
-        const micro = noise2.fbm(sx * 19.0, sy * 19.0, sz * 19.0, 3) * 0.5 + 0.5;
-        let cratDisp = 0, rayAdd = 0;
+        const baseFbm = noise1.fbm(sx * 2.4, sy * 2.4, sz * 2.4, 4) * 0.5 + 0.5;
+        const midFbm = noise2.fbm(sx * 7.5, sy * 7.5, sz * 7.5, 3) * 0.5 + 0.5;
+        const micro = noise2.fbm(sx * 28.0, sy * 28.0, sz * 28.0, 3) * 0.5 + 0.5;
+        let cratDisp = 0, rayAdd = 0, ejectaBlanket = 0;
         for (let k = 0; k < craters.length; k++) {
           const c = craters[k];
           const dx = sx - c.x, dy = sy - c.y, dz = sz - c.z;
           const d2 = dx * dx + dy * dy + dz * dz;
-          if (d2 < c.r * c.r * 2.5) {
+          const maxR = c.ray ? 2.8 : 1.7;
+          if (d2 < c.r * c.r * maxR * maxR) {
             const d = Math.sqrt(d2) / c.r;
             if (d < 1.0) {
-              cratDisp -= (1.0 - d * d) * 0.42;
+              // Flat complex crater floor with central peak for large craters
+              const bowl = -(1.0 - Math.pow(d, 2.2)) * (c.r > 0.08 ? 0.36 : 0.28);
+              const peak = c.r > 0.085 ? Math.exp(-(d * d) / 0.045) * 0.14 : 0.0;
+              cratDisp += bowl + peak;
             } else {
-              const rim = Math.exp(-((d - 1.04) * (d - 1.04)) / 0.025);
-              cratDisp += rim * 0.28;
-              if (c.ray && d < 1.55) {
-                const ang = Math.atan2(dy, dx + dz * 0.5);
-                rayAdd += Math.max(0, Math.sin(ang * 7.0 + k)) * (1.55 - d) * 0.14;
+              const rim = Math.exp(-((d - 1.04) * (d - 1.04)) / 0.022);
+              cratDisp += rim * (c.r > 0.07 ? 0.26 : 0.18);
+              ejectaBlanket += Math.exp(-((d - 1.15) * (d - 1.15)) / 0.24) * 0.12;
+              if (c.ray && d < 2.75) {
+                // Radial Tycho/Copernicus ejecta filaments using tangent projection
+                const projLen = Math.hypot(dx, dy) + 1e-4;
+                const ang = Math.atan2(dz + dy * 0.4, dx - dy * 0.3) + c.raySeed;
+                const spokes = Math.pow(0.5 + 0.5 * Math.sin(ang * 9.0 + Math.cos(ang * 4.0)), 3.2);
+                const subSpokes = Math.pow(0.5 + 0.5 * Math.sin(ang * 19.0 - c.raySeed), 4.0);
+                const falloff = smoothstep(2.75, 1.05, d);
+                rayAdd += (spokes * 0.7 + subSpokes * 0.5) * falloff * 0.36;
               }
             }
           }
@@ -102,11 +130,30 @@ export function getProceduralPlanetTextures(bodyId, highRes = true) {
           const tone = 82 + hVal * 95 + rayAdd * 120;
           r = tone * 1.03; g = tone * 0.99; b = tone * 0.93;
         } else {
-          // Moon: dark basaltic Maria vs bright anorthositic Highlands
-          const mare = smoothstep(0.42, 0.58, baseFbm + sx * 0.14);
-          hVal = clamp01(0.55 - mare * 0.28 + (micro - 0.5) * 0.18 + cratDisp);
-          const baseTone = lerp(175, 78, mare) + (micro - 0.5) * 28 + rayAdd * 115;
-          r = baseTone * 1.01; g = baseTone; b = baseTone * 0.98;
+          // Authentic Coalesced Lunar Maria Basins + Bright Highlands (Zero Spotted Cow Splatters)
+          const shoreWarp = (baseFbm - 0.5) * 0.30 + (midFbm - 0.5) * 0.14;
+          let mareMask = 0.0;
+          for (let m = 0; m < lunarBasins.length; m++) {
+            const bInf = lunarBasins[m];
+            const dist = Math.hypot(sx - bInf.x, sy - bInf.y, sz - bInf.z) + shoreWarp * bInf.rad * 0.55;
+            const fill = smoothstep(bInf.rad * 1.15, bInf.rad * 0.42, dist) * bInf.depth;
+            mareMask = Math.max(mareMask, fill);
+          }
+          mareMask = clamp01(mareMask * (0.85 + 0.30 * smoothstep(0.32, 0.72, baseFbm)));
+          // Subtle wrinkle ridges inside lava-filled maria
+          const dorsa = smoothstep(0.66, 0.88, noise2.ridgedFbm(sx * 11.0, sy * 11.0, sz * 11.0, 2)) * mareMask;
+          const highlandRough = (1.0 - mareMask * 0.72);
+          hVal = clamp01(0.56 - mareMask * 0.26 + dorsa * 0.06 + (midFbm - 0.5) * 0.14 * highlandRough + (micro - 0.5) * 0.15 + cratDisp);
+
+          // Authentic Apollo Regolith Palette: soft silver-taupe highlands (~188) <-> dusty basaltic slate (~102)
+          const dustVar = (midFbm - 0.5) * 16 + (micro - 0.5) * 18;
+          const mareAlbedo = 104 + dorsa * 14 + (micro - 0.5) * 12;
+          const highAlbedo = 186 + dustVar + clamp01(cratDisp) * 18;
+          const regolith = clamp01((lerp(highAlbedo, mareAlbedo, mareMask) + (ejectaBlanket + rayAdd) * 95) / 255);
+          // Warm highland feldspar tint vs slightly cooler titanium-rich mare basalt tint
+          r = regolith * lerp(255, 236, mareMask);
+          g = regolith * lerp(251, 238, mareMask);
+          b = regolith * lerp(242, 244, mareMask);
         }
       } else if (bodyId === 'venus') {
         // Radar rocky topography below sulfuric clouds
@@ -250,7 +297,9 @@ export function getProceduralPlanetTextures(bodyId, highRes = true) {
       data[p4 + 2] = b < 0 ? 0 : (b > 255 ? 255 : (b + 0.5) | 0);
       data[p4 + 3] = 255;
 
-      const hb = (clamp01(hVal) * 255 + 0.5) | 0;
+      const hClamped = clamp01(hVal);
+      heightBuf[y * W + x] = hClamped;
+      const hb = (hClamped * 255 + 0.5) | 0;
       bData[p4] = bData[p4 + 1] = bData[p4 + 2] = hb;
       bData[p4 + 3] = 255;
     }
@@ -258,6 +307,42 @@ export function getProceduralPlanetTextures(bodyId, highRes = true) {
 
   ctx.putImageData(img, 0, 0);
   bCtx.putImageData(bImg, 0, 0);
+
+  let normalMap = null;
+  if (bodyId === 'moon' || bodyId === 'mercury' || bodyId === 'mars') {
+    const normalCanvas = new OffscreenCanvas(W, H);
+    const nCtx = normalCanvas.getContext('2d');
+    const nImg = nCtx.createImageData(W, H);
+    const nData = nImg.data;
+    const nStr = bodyId === 'moon' ? 4.8 : 4.2;
+    for (let y = 0; y < H; y++) {
+      const ym = y > 0 ? y - 1 : 0;
+      const yp = y < H - 1 ? y + 1 : H - 1;
+      const sinTheta = Math.max(0.24, Math.sin((y / (H - 1)) * Math.PI));
+      const row = y * W;
+      const rowU = ym * W;
+      const rowD = yp * W;
+      for (let x = 0; x < W; x++) {
+        const xm = x === 0 ? W - 1 : x - 1;
+        const xp = x === W - 1 ? 0 : x + 1;
+        const dx = ((heightBuf[row + xp] - heightBuf[row + xm]) * nStr) / sinTheta;
+        const dy = (heightBuf[rowD + x] - heightBuf[rowU + x]) * nStr;
+        let nx = -dx, ny = dy, nz = 1.0;
+        const inv = 1.0 / Math.hypot(nx, ny, nz);
+        nx *= inv; ny *= inv; nz *= inv;
+        const np4 = (row + x) * 4;
+        nData[np4]     = ((nx * 0.5 + 0.5) * 255 + 0.5) | 0;
+        nData[np4 + 1] = ((ny * 0.5 + 0.5) * 255 + 0.5) | 0;
+        nData[np4 + 2] = ((nz * 0.5 + 0.5) * 255 + 0.5) | 0;
+        nData[np4 + 3] = 255;
+      }
+    }
+    nCtx.putImageData(nImg, 0, 0);
+    normalMap = new THREE.CanvasTexture(normalCanvas);
+    normalMap.colorSpace = THREE.NoColorSpace;
+    normalMap.wrapS = THREE.RepeatWrapping;
+    normalMap.anisotropy = 8;
+  }
 
   const albedoMap = new THREE.CanvasTexture(albedoCanvas);
   albedoMap.colorSpace = THREE.SRGBColorSpace;
@@ -278,7 +363,7 @@ export function getProceduralPlanetTextures(bodyId, highRes = true) {
     cloudMap.anisotropy = 8;
   }
 
-  const pack = { albedoMap, bumpMap, cloudMap };
+  const pack = { albedoMap, bumpMap, normalMap, cloudMap };
   planetTextureCache.set(key, pack);
   return pack;
 }

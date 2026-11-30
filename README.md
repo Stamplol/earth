@@ -18,8 +18,47 @@ An interactive, 100% procedural **3D Earth & Internal Geological Structure** web
 
 ## Running Locally
 
-Open `index.html` directly in a modern browser or serve with any static file server (no build tools required):
+Because the app uses native ES Modules (`<script type="module" src="./src/main.js">`), serve it with any static HTTP server (no build tools required):
 
 ```bash
 python3 -m http.server 8080
+```
+
+Then open `http://localhost:8080` in a modern browser.
+
+## Project Structure
+
+```
+.
+├── index.html                  # Clean semantic HTML shell + Three.js importmap
+├── styles/
+│   ├── main.css                # Core simulation HUD, inspector drawer & responsive styles
+│   └── impact.css              # Project Impactor simulator panel & overlay styles
+└── src/
+    ├── main.js                 # App bootstrap, WebGL renderer, input & 60fps loop
+    ├── core/
+    │   ├── math.js             # SimplexNoise3D & math/async helpers
+    │   └── geometry.js         # 7/8 shell & 1/8 cutaway wedge procedural builders
+    ├── data/
+    │   ├── earthVectorAtlas.js # Natural Earth 1:50m polyline atlas & subduction trenches
+    │   ├── scientificGeodata.js# Compressed ETOPO1, CRUST1.0 & PREM 1981 geophysical datasets
+    │   └── educationalData.js  # Bilingual Thai/English geological layer & planetary data
+    ├── graphics/
+    │   ├── earthTextures.js    # Procedural albedo, normal, roughness, night & cloud maps
+    │   ├── earthShaders.js     # Custom GLSL materials for surface, core, mantle & clouds
+    │   ├── planetTextures.js   # Procedural maps & rings for other Solar System bodies
+    │   ├── planetShaders.js    # Photosphere, interior cross-section, atmosphere & ring shaders
+    │   └── starfield.js        # 4,800-star GPU-twinkling 3D backdrop
+    ├── scene/
+    │   ├── earthAssembly.js    # Earth & Moon 3D hierarchy (full globe, cutaway & wedge)
+    │   └── solarSystemBuilder.js # Multi-planet hero builder & Solar System orrery
+    ├── ui/
+    │   ├── premChart.js        # PREM 1981 Vp/Vs/density canvas depth-profile chart
+    │   └── hudController.js    # View modes, layer selection, camera framing & body switching
+    └── impact/
+        ├── constants.js        # SI physical constants, asteroid compositions, presets & terrain
+        ├── physics.js          # RK4 + J2 + lunar gravity + atmospheric drag & Collins-Melosh scaling
+        ├── audio.js            # Web Audio procedural impact & airburst synthesizer
+        ├── effects.js          # 3D asteroid meshes, trajectory preview, craters, shockwaves & ejecta
+        └── impactSimulator.js  # Project Impactor orchestrator, Roche tidal breakup & customizer UI
 ```

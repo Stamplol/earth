@@ -543,7 +543,7 @@ async function initApp() {
         const offsetX = Math.round(384 * 0.52 * state.drawerOffsetFrac);
         camera.setViewOffset(vw, vh, offsetX, 0, vw, vh);
       } else {
-        const sheetFrac = document.body.classList.contains('sheet-expanded') ? 0.34 : 0.21;
+        const sheetFrac = document.body.classList.contains('sheet-expanded') ? 0.36 : 0.25;
         const offsetY = Math.round(vh * sheetFrac * state.drawerOffsetFrac);
         camera.setViewOffset(vw, vh, 0, offsetY, vw, vh);
       }

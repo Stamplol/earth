@@ -169,22 +169,29 @@
   <aside id="info-drawer" aria-label="ข้อมูลโครงสร้างทางธรณีวิทยา">
     <div class="drawer-sheet-handle" id="sheet-handle" title="แตะหรือปัดเพื่อขยาย/ย่อหน้าต่าง">
       <span></span>
-      <small id="sheet-handle-hint">แตะเพื่อขยายรายละเอียด</small>
     </div>
 
     <div class="drawer-header">
-      <div>
+      <div class="drawer-header-titles">
         <div class="drawer-kicker" id="drawer-kicker-text">EARTH GEOLOGICAL STRUCTURE</div>
         <h2 class="drawer-title" id="drawer-title">ภาพรวมโครงสร้างภายในของโลก</h2>
         <div class="drawer-subtitle" id="drawer-subtitle">Overview of Earth's Internal Structure</div>
       </div>
 
-      <button id="btn-close-drawer" class="close-reassemble-btn" type="button" title="ปิดแผงข้อมูลและประกอบโลกกลับ">
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M18 6 6 18M6 6l12 12"/>
-        </svg>
-        <span>ประกอบโลกกลับ</span>
-      </button>
+      <div class="drawer-header-actions">
+        <button id="btn-expand-sheet" class="expand-sheet-btn" type="button" title="ขยายอ่านเต็มจอ">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m18 15-6-6-6 6"/>
+          </svg>
+          <span id="expand-sheet-label">อ่านเพิ่ม</span>
+        </button>
+        <button id="btn-close-drawer" class="close-reassemble-btn" type="button" title="ปิดแผงข้อมูลและประกอบโลกกลับ">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 6 6 18M6 6l12 12"/>
+          </svg>
+          <span>ประกอบโลกกลับ</span>
+        </button>
+      </div>
     </div>
 
     <div class="drawer-tabs" id="drawer-tabs" role="tablist">

@@ -118,7 +118,7 @@ export function createHudController({
       document.querySelector('.depth-scale-block').style.display = 'none';
       return;
     }
-    tabsEl.style.display = 'grid';
+    tabsEl.style.display = '';
     document.querySelector('.depth-scale-block').style.display = 'block';
     tabsEl.style.gridTemplateColumns = layers.length <= 4 ? 'repeat(2, 1fr)' : 'repeat(3, 1fr)';
 
@@ -204,7 +204,9 @@ export function createHudController({
     document.getElementById('dyk-text').textContent = data.didYouKnow;
 
     document.querySelectorAll('.drawer-tab').forEach((t) => {
-      t.classList.toggle('active', t.dataset.tab === layerId);
+      const active = t.dataset.tab === layerId;
+      t.classList.toggle('active', active);
+      if (active) t.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
     });
     document.querySelectorAll('.layer-pill').forEach((p) => {
       const active = p.dataset.layer === layerId;
@@ -260,8 +262,8 @@ export function createHudController({
 
     if (mode === 'full') {
       document.body.classList.remove('drawer-open', 'sheet-expanded');
-      const sheetHint = document.getElementById('sheet-handle-hint');
-      if (sheetHint) sheetHint.textContent = 'แตะเพื่อขยายรายละเอียด';
+      const expandLabel = document.getElementById('expand-sheet-label');
+      if (expandLabel) expandLabel.textContent = 'อ่านเพิ่ม';
       state.activeLayer = 'overview';
       renderDrawerContent('overview');
       if (state.userAutoRotateOverride !== false) {
@@ -471,37 +473,51 @@ export function createHudController({
     }
   });
 
-  const sheetHintEl = document.getElementById('sheet-handle-hint');
+  const btnExpandSheet = document.getElementById('btn-expand-sheet');
+  const expandLabelEl = document.getElementById('expand-sheet-label');
+  const drawerHeaderEl = document.querySelector('.drawer-header');
   const setSheetExpanded = (expanded) => {
     document.body.classList.toggle('sheet-expanded', expanded);
-    if (sheetHintEl) {
-      sheetHintEl.textContent = expanded ? 'แตะหรือปัดลงเพื่อย่อ' : 'แตะหรือปัดขึ้นเพื่อขยาย';
+    if (expandLabelEl) {
+      expandLabelEl.textContent = expanded ? 'ย่อลง' : 'อ่านเพิ่ม';
     }
   };
 
+  if (btnExpandSheet) {
+    btnExpandSheet.addEventListener('click', () => {
+      setSheetExpanded(!document.body.classList.contains('sheet-expanded'));
+    });
+  }
+
   let sheetTouchStartY = null;
   let sheetSwipeHandled = false;
-  sheetHandle.addEventListener('touchstart', (e) => {
-    if (e.touches.length === 1) {
-      sheetTouchStartY = e.touches[0].clientY;
-      sheetSwipeHandled = false;
-    }
-  }, { passive: true });
-  sheetHandle.addEventListener('touchmove', (e) => {
-    if (sheetTouchStartY === null || sheetSwipeHandled || e.touches.length !== 1) return;
-    const dy = e.touches[0].clientY - sheetTouchStartY;
-    if (dy < -24) {
-      setSheetExpanded(true);
-      sheetSwipeHandled = true;
-    } else if (dy > 24) {
-      if (document.body.classList.contains('sheet-expanded')) {
-        setSheetExpanded(false);
-      } else {
-        setViewMode('full');
+  const attachSheetSwipe = (el) => {
+    if (!el) return;
+    el.addEventListener('touchstart', (e) => {
+      if (e.touches.length === 1) {
+        sheetTouchStartY = e.touches[0].clientY;
+        sheetSwipeHandled = false;
       }
-      sheetSwipeHandled = true;
-    }
-  }, { passive: true });
+    }, { passive: true });
+    el.addEventListener('touchmove', (e) => {
+      if (sheetTouchStartY === null || sheetSwipeHandled || e.touches.length !== 1) return;
+      const dy = e.touches[0].clientY - sheetTouchStartY;
+      if (dy < -24) {
+        setSheetExpanded(true);
+        sheetSwipeHandled = true;
+      } else if (dy > 24) {
+        if (document.body.classList.contains('sheet-expanded')) {
+          setSheetExpanded(false);
+        } else {
+          setViewMode('full');
+        }
+        sheetSwipeHandled = true;
+      }
+    }, { passive: true });
+  };
+
+  attachSheetSwipe(sheetHandle);
+  attachSheetSwipe(drawerHeaderEl);
   sheetHandle.addEventListener('click', () => {
     if (sheetSwipeHandled) {
       sheetSwipeHandled = false;

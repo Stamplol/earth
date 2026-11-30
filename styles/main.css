@@ -468,6 +468,21 @@ body.drawer-open #info-drawer {
   margin-top: 2px;
 }
 
+.drawer-header-titles {
+  min-width: 0;
+}
+
+.drawer-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.expand-sheet-btn {
+  display: none;
+}
+
 .close-reassemble-btn {
   display: inline-flex;
   align-items: center;
@@ -1101,18 +1116,29 @@ body.mode-orrery .dock-orrery-only {
     border-radius: 50%;
   }
 
+  /* Tighter top badge in Cutaway/Exploded so 3D Earth gets maximum room */
+  body.drawer-open #hud-top-left {
+    top: max(6px, env(safe-area-inset-top));
+  }
+
+  body.drawer-open .sim-title-strip {
+    padding: 5px 10px;
+  }
+
   /* Compact Single-Row Floating Bar Above Bottom Sheet When Inspecting Interior */
   body.drawer-open #quick-bar {
-    bottom: calc(43vh + 8px);
-    bottom: calc(43dvh + 8px);
+    bottom: calc(52vh + 6px);
+    bottom: calc(52dvh + 6px);
     flex-direction: row;
     align-items: center;
     border-radius: 11px;
   }
 
   body.drawer-open.sheet-expanded #quick-bar {
-    bottom: calc(74vh + 8px);
-    bottom: calc(74dvh + 8px);
+    bottom: calc(86vh + 6px);
+    bottom: calc(86dvh + 6px);
+    opacity: 0;
+    pointer-events: none;
   }
 
   body.drawer-open .dock-group.dock-planet-only:first-child {
@@ -1141,7 +1167,7 @@ body.mode-orrery .dock-orrery-only {
 
   body.drawer-open .mode-pill,
   body.drawer-open .util-btn {
-    height: 36px;
+    height: 34px;
     font-size: 0.68rem;
   }
 
@@ -1151,16 +1177,16 @@ body.mode-orrery .dock-orrery-only {
     right: 0;
     bottom: 0;
     width: 100%;
-    height: 43vh;
-    height: 43dvh;
+    height: 52vh;
+    height: 52dvh;
     border-radius: 16px 16px 0 0;
     border-left: none;
     border-right: none;
     border-bottom: none;
-    background: rgba(9, 13, 21, 0.94);
-    box-shadow: 0 -10px 34px rgba(0, 0, 0, 0.68);
+    background: rgba(9, 13, 21, 0.96);
+    box-shadow: 0 -10px 34px rgba(0, 0, 0, 0.72);
     transform: translateY(105%);
-    transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), height 0.28s ease, opacity 0.25s ease;
+    transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), height 0.28s ease, opacity 0.25s ease;
   }
 
   body.drawer-open #info-drawer {
@@ -1168,17 +1194,15 @@ body.mode-orrery .dock-orrery-only {
   }
 
   body.drawer-open.sheet-expanded #info-drawer {
-    height: 74vh;
-    height: 74dvh;
+    height: 86vh;
+    height: 86dvh;
   }
 
   .drawer-sheet-handle {
     display: flex;
-    flex-direction: column;
     justify-content: center;
     align-items: center;
-    gap: 3px;
-    padding: 8px 0 3px;
+    padding: 7px 0 3px;
     cursor: pointer;
     touch-action: none;
   }
@@ -1187,55 +1211,158 @@ body.mode-orrery .dock-orrery-only {
     width: 40px;
     height: 4px;
     border-radius: 99px;
-    background: rgba(255, 255, 255, 0.32);
-  }
-
-  .drawer-sheet-handle small {
-    display: block;
-    font-size: 0.61rem;
-    color: var(--text-muted);
-    letter-spacing: 0.02em;
+    background: rgba(255, 255, 255, 0.35);
   }
 
   .drawer-header {
-    padding: 6px 13px 10px;
+    padding: 3px 12px 7px;
     align-items: center;
+    gap: 8px;
   }
 
-  .drawer-kicker {
-    font-size: 0.62rem;
+  .drawer-kicker,
+  .drawer-subtitle {
+    display: none;
   }
 
   .drawer-title {
-    font-size: 0.96rem;
+    font-size: 0.88rem;
+    line-height: 1.24;
   }
 
-  .drawer-subtitle {
+  .expand-sheet-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 5px 9px;
+    border-radius: 7px;
+    border: 1px solid rgba(59, 158, 255, 0.45);
+    background: rgba(59, 158, 255, 0.14);
+    color: #dbeafe;
+    font-family: var(--font-body);
     font-size: 0.71rem;
+    font-weight: 500;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .expand-sheet-btn svg {
+    transition: transform 0.2s ease;
+  }
+
+  body.sheet-expanded .expand-sheet-btn svg {
+    transform: rotate(180deg);
   }
 
   .close-reassemble-btn {
-    padding: 6px 10px;
+    padding: 5px 9px;
     border-radius: 7px;
-    font-size: 0.7rem;
-  }
-
-  .drawer-tab {
-    padding: 8px 5px;
     font-size: 0.71rem;
   }
 
-  .drawer-body {
-    padding: 11px 13px 16px;
-    gap: 12px;
+  /* Slim 1-Row Horizontal Tab Ribbon (saves vertical screen height!) */
+  .drawer-tabs:not([style*="display: none"]) {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    gap: 6px;
+    padding: 6px 12px;
+    flex-shrink: 0;
   }
 
+  .drawer-tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .drawer-tab {
+    flex: 0 0 auto;
+    padding: 5px 12px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.04);
+    font-size: 0.75rem;
+  }
+
+  .drawer-tab.active {
+    background: rgba(255, 255, 255, 0.12);
+    border-color: var(--layer-color);
+  }
+
+  .drawer-tab.active::after {
+    display: none;
+  }
+
+  /* Hide heavy sticky bottom footer on mobile so 100% of lower screen is readable content */
   .drawer-footer {
-    padding: 9px 13px max(10px, env(safe-area-inset-bottom));
+    display: none;
   }
 
-  .nav-step-btn {
-    height: 36px;
+  /* Reading-First Flow & Comfortable Mobile Typography */
+  .drawer-body {
+    padding: 12px 14px max(22px, env(safe-area-inset-bottom));
+    gap: 14px;
+  }
+
+  .edu-section {
+    order: 1;
+  }
+
+  .edu-section h3 {
+    font-size: 0.94rem;
+    color: #f8fafc;
+    margin-bottom: 7px;
+  }
+
+  .edu-section p {
+    font-size: 0.91rem;
+    line-height: 1.74;
+    color: #e2e8f0;
+    margin-bottom: 10px;
+  }
+
+  .prop-table {
+    order: 2;
     border-radius: 8px;
+    overflow: hidden;
+  }
+
+  .prop-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
+    padding: 9px 12px;
+  }
+
+  .prop-key {
+    font-size: 0.72rem;
+    color: #94a3b8;
+  }
+
+  .prop-val {
+    font-size: 0.87rem;
+    text-align: left;
+    color: #f8fafc;
+  }
+
+  .did-you-know {
+    order: 3;
+  }
+
+  .dyk-text {
+    font-size: 0.86rem;
+    line-height: 1.68;
+  }
+
+  #prem-profile-box {
+    order: 4;
+  }
+
+  .depth-scale-block {
+    order: 5;
+  }
+
+  #sources-card {
+    order: 6;
   }
 }

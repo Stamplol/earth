@@ -20,6 +20,130 @@ export const R_OCORE_OUT = 1.078;
 export const R_OCORE_IN  = 0.46;
 export const R_ICORE     = 0.458;
 
+function sampleDemKmBilinear(heightField, W, H, u, v) {
+  const uWrap = ((u % 1.0) + 1.0) % 1.0;
+  const vClamp = v < 0 ? 0 : (v > 1 ? 1 : v);
+  const fx = uWrap * W;
+  const fy = (1.0 - vClamp) * (H - 1);
+  const x0 = Math.floor(fx) % W;
+  const x1 = (x0 + 1) % W;
+  const y0 = Math.min(H - 1, Math.floor(fy));
+  const y1 = Math.min(H - 1, y0 + 1);
+  const tx = fx - Math.floor(fx);
+  const ty = fy - y0;
+  const h00 = heightField[y0 * W + x0];
+  const h10 = heightField[y0 * W + x1];
+  const h01 = heightField[y1 * W + x0];
+  const h11 = heightField[y1 * W + x1];
+  const top = h00 + (h10 - h00) * tx;
+  const bot = h01 + (h11 - h01) * tx;
+  return top + (bot - top) * ty;
+}
+
+function demBoostDisp(elevKm) {
+  if (elevKm <= 0) return 0;
+  const logNorm = Math.log(1 + elevKm * 2.35) / Math.log(1 + 8.85 * 2.35);
+  const coastLip = Math.min(1, elevKm / 0.09) * 0.0022;
+  return coastLip + logNorm * 0.076;
+}
+
+function smoothstepJS(edge0, edge1, x) {
+  const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+  return t * t * (3 - 2 * t);
+}
+
+function sculptEarthGeometryFromDem(geo, textures, rBase, cutMode = 'none') {
+  const { heightField, texW, texH } = textures || {};
+  if (!heightField || !texW || !texH) return geo;
+
+  const posAttr = geo.attributes.position;
+  const normAttr = geo.attributes.normal;
+  const uvAttr = geo.attributes.uv;
+  const count = posAttr.count;
+  const stepArc = 0.0055;
+  const dv = stepArc / (Math.PI * rBase);
+
+  for (let i = 0; i < count; i++) {
+    const px = posAttr.getX(i);
+    const py = posAttr.getY(i);
+    const pz = posAttr.getZ(i);
+    const r = Math.hypot(px, py, pz);
+    if (r < rBase - 0.015) continue;
+
+    const nx0 = normAttr.getX(i);
+    const ny0 = normAttr.getY(i);
+    const nz0 = normAttr.getZ(i);
+    if (nx0 * px + ny0 * py + nz0 * pz <= 0.1 * r) continue;
+
+    let cutFade = 1.0;
+    if (cutMode === '78') {
+      const nearYCut = (px >= -0.06 && pz >= -0.06) ? Math.abs(py) : 9.9;
+      const nearXCut = (py >= -0.06 && pz >= -0.06) ? Math.abs(px) : 9.9;
+      const nearZCut = (px >= -0.06 && py >= -0.06) ? Math.abs(pz) : 9.9;
+      cutFade = smoothstepJS(0.0, 0.09, Math.min(nearYCut, nearXCut, nearZCut));
+    } else if (cutMode === '18') {
+      cutFade = smoothstepJS(0.0, 0.09, Math.min(Math.abs(px), Math.abs(py), Math.abs(pz)));
+    }
+    if (cutFade <= 0.0001) continue;
+
+    const u = uvAttr.getX(i);
+    const v = uvAttr.getY(i);
+    const elevKm = sampleDemKmBilinear(heightField, texW, texH, u, v);
+
+    const kOffU = 0.0014;
+    const kOffV = 0.0014;
+    const dispC = demBoostDisp(elevKm);
+    const dispAvg =
+      dispC * 0.52 +
+      (demBoostDisp(sampleDemKmBilinear(heightField, texW, texH, u + kOffU, v)) +
+       demBoostDisp(sampleDemKmBilinear(heightField, texW, texH, u - kOffU, v)) +
+       demBoostDisp(sampleDemKmBilinear(heightField, texW, texH, u, v + kOffV)) +
+       demBoostDisp(sampleDemKmBilinear(heightField, texW, texH, u, v - kOffV))) * 0.12;
+    const disp = dispAvg * cutFade;
+
+    const rx = px / r;
+    const ry = py / r;
+    const rz = pz / r;
+    const newR = r + disp;
+    posAttr.setXYZ(i, rx * newR, ry * newR, rz * newR);
+
+    const lenXZ = Math.hypot(px, pz);
+    const sinTheta = lenXZ / r;
+    const poleFade = smoothstepJS(0.03, 0.14, sinTheta);
+    if (poleFade > 0.001 && elevKm > -0.15) {
+      const tx = pz / lenXZ;
+      const tz = -px / lenXZ;
+      const bx = -ry * tz;
+      const by = rz * tx - rx * tz;
+      const bz = ry * tx;
+
+      const sinSafe = Math.max(0.14, sinTheta);
+      const du = stepArc / (2 * Math.PI * rBase * sinSafe);
+
+      const dEast = (
+        demBoostDisp(sampleDemKmBilinear(heightField, texW, texH, u + du, v)) -
+        demBoostDisp(sampleDemKmBilinear(heightField, texW, texH, u - du, v))
+      ) / (2 * stepArc) * cutFade * poleFade * 0.72;
+
+      const dNorth = (
+        demBoostDisp(sampleDemKmBilinear(heightField, texW, texH, u, v + dv)) -
+        demBoostDisp(sampleDemKmBilinear(heightField, texW, texH, u, v - dv))
+      ) / (2 * stepArc) * cutFade * poleFade * 0.72;
+
+      const sx = rx - dEast * tx - dNorth * bx;
+      const sy = ry - dNorth * by;
+      const sz = rz - dEast * tz - dNorth * bz;
+      const sLen = Math.hypot(sx, sy, sz) || 1;
+      normAttr.setXYZ(i, sx / sLen, sy / sLen, sz / sLen);
+    }
+  }
+
+  posAttr.needsUpdate = true;
+  normAttr.needsUpdate = true;
+  geo.computeBoundingSphere();
+  return geo;
+}
+
 export function createEarthAssembly({
   heroStageGroup,
   textures,
@@ -155,22 +279,29 @@ export function createEarthAssembly({
   const outerCoreMat    = createOuterCoreMaterial(uTime, layerUniforms.outer_core);
   const innerCoreMat    = createInnerCoreMaterial(uTime, layerUniforms.inner_core);
 
-  // 1) Seamless Full-Globe Meshes (Visible when Cutaway is closed)
+  // 1) Seamless Full-Globe Meshes (High-density CPU-sculpted 3D terrain mesh)
   const fullGlobeGroup = new THREE.Group();
   earthSpinGroup.add(fullGlobeGroup);
 
-  const fullEarthGeo = new THREE.SphereGeometry(R_CRUST_OUT, 256, 128);
+  const fullCols = textures?.surfW >= 8192 ? 384 : 320;
+  const fullRows = textures?.surfW >= 8192 ? 192 : 160;
+  const fullEarthGeo = sculptEarthGeometryFromDem(
+    new THREE.SphereGeometry(R_CRUST_OUT, fullCols, fullRows),
+    textures,
+    R_CRUST_OUT,
+    'none'
+  );
   const fullEarthMesh = new THREE.Mesh(fullEarthGeo, earthSurfaceMat);
   fullEarthMesh.userData.layerId = 'crust';
   fullGlobeGroup.add(fullEarthMesh);
 
   const cloudMatFull = createCloudMaterial(textures.cloudMap, uSunDir, uCloudOpacity, uCloudOffset);
-  const fullCloudMesh = new THREE.Mesh(new THREE.SphereGeometry(R_CRUST_OUT * 1.015, 80, 48), cloudMatFull);
+  const fullCloudMesh = new THREE.Mesh(new THREE.SphereGeometry(R_CRUST_OUT * 1.052, 80, 48), cloudMatFull);
   fullGlobeGroup.add(fullCloudMesh);
 
-  // 2) Atmosphere Outer Glow (Always envelopes Earth; softly reduced in Exploded mode)
+  // 2) Atmosphere Outer Glow (Always envelopes Earth; softly clears sculpted mountain summits)
   const atmoMat = createAtmosphereMaterial(uSunDir, uAtmoOpacity);
-  const atmoMesh = new THREE.Mesh(new THREE.SphereGeometry(R_CRUST_OUT * 1.085, 64, 48), atmoMat);
+  const atmoMesh = new THREE.Mesh(new THREE.SphereGeometry(R_CRUST_OUT * 1.118, 64, 48), atmoMat);
   earthSpinGroup.add(atmoMesh);
 
   // 3) Sealed 7/8 Geological Layers Group (Cutaway + Exploded View)
@@ -188,7 +319,12 @@ export function createEarthAssembly({
 
   // Layer Meshes
   const crustMesh = new THREE.Mesh(
-    build78ShellGeometry(R_CRUST_IN, R_CRUST_OUT, 144),
+    sculptEarthGeometryFromDem(
+      build78ShellGeometry(R_CRUST_IN, R_CRUST_OUT, 192),
+      textures,
+      R_CRUST_OUT,
+      '78'
+    ),
     [cutSurfaceMat, crustCutMat]
   );
   crustMesh.userData.layerId = 'crust';
@@ -196,7 +332,7 @@ export function createEarthAssembly({
 
   // Matching 7/8 Cloud shell for Cutaway mode (drifts via UV offset without covering cutaway!)
   const cloudMatCut = createCloudMaterial(textures.cloudMap, uSunDir, uCloudOpacity, uCloudOffset);
-  const cutCloudMesh = new THREE.Mesh(build78CloudGeometry(R_CRUST_OUT * 1.015, 72), cloudMatCut);
+  const cutCloudMesh = new THREE.Mesh(build78CloudGeometry(R_CRUST_OUT * 1.052, 72), cloudMatCut);
   layerGroups.crust.add(cutCloudMesh);
 
   const upperMantleMesh = new THREE.Mesh(
@@ -269,7 +405,12 @@ export function createEarthAssembly({
   const wedgeOCoreMat = makeWedgeCutMat(outerCoreMat);
 
   const wedgeCrustMesh = new THREE.Mesh(
-    build18WedgeGeometry(R_CRUST_IN, R_CRUST_OUT, 64),
+    sculptEarthGeometryFromDem(
+      build18WedgeGeometry(R_CRUST_IN, R_CRUST_OUT, 84),
+      textures,
+      R_CRUST_OUT,
+      '18'
+    ),
     [wedgeEarthMat, wedgeCrustCutMat]
   );
   const wedgeUMantMesh = new THREE.Mesh(

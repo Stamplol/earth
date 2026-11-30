@@ -44,10 +44,10 @@ export function createEarthSurfaceMaterial(textures, sunDirUniform, highlightUni
   const mat = new THREE.MeshStandardMaterial({
     map: textures.albedoMap,
     normalMap: textures.normalMap,
-    normalScale: new THREE.Vector2(1.36, 1.36),
+    normalScale: new THREE.Vector2(1.62, 1.62),
     roughnessMap: textures.roughnessMap,
     roughness: 1.0,
-    metalness: 0.04,
+    metalness: 0.03,
     transparent: false
   });
 
@@ -62,6 +62,7 @@ export function createEarthSurfaceMaterial(textures, sunDirUniform, highlightUni
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uSunDir = sunDirUniform;
     shader.uniforms.uDemTex = { value: textures.demTex };
+    shader.uniforms.uPomTex = { value: textures.pomTex || textures.auxTex || textures.demTex };
     shader.uniforms.uAuxTex = { value: textures.auxTex || textures.roughnessMap };
     shader.uniforms.uDemTexel = { value: new THREE.Vector2(1.0 / (textures.texW || 4096), 1.0 / (textures.texH || 2048)) };
     shader.uniforms.uIsCutaway = { value: isCutaway ? 1.0 : 0.0 };
@@ -82,52 +83,13 @@ export function createEarthSurfaceMaterial(textures, sunDirUniform, highlightUni
         '#include <common>',
         /* glsl */ `
         #include <common>
-        uniform sampler2D uDemTex;
-        uniform vec2 uDemTexel;
-        uniform float uIsCutaway;
         varying vec3 vWorldPosEarth;
         varying vec3 vWorldNormEarth;
         varying vec3 vWorldTanEarth;
         varying vec3 vWorldBitanEarth;
+        varying vec3 vSphereViewNorm;
         varying vec3 vLocalDirEarth;
         varying vec2 vEarthUv;
-        varying float vElevM;
-
-        float unpackDemVertM(vec2 uvCoord) {
-          vec4 t = texture2D(uDemTex, vec2(fract(uvCoord.x), clamp(uvCoord.y, 0.0004, 0.9996)));
-          return floor(t.r * 255.0 + 0.5) * 256.0 + floor(t.g * 255.0 + 0.5) - 11500.0;
-        }
-
-        float sampleDemVertBilinear(vec2 uvCoord) {
-          vec2 texSize = 1.0 / uDemTexel;
-          vec2 p = uvCoord * texSize - 0.5;
-          vec2 f = fract(p);
-          vec2 b = (floor(p) + 0.5) * uDemTexel;
-          float h00 = unpackDemVertM(b);
-          float h10 = unpackDemVertM(b + vec2(uDemTexel.x, 0.0));
-          float h01 = unpackDemVertM(b + vec2(0.0, uDemTexel.y));
-          float h11 = unpackDemVertM(b + uDemTexel);
-          return mix(mix(h00, h10, f.x), mix(h01, h11, f.x), f.y);
-        }
-        `
-      )
-      .replace(
-        '#include <begin_vertex>',
-        /* glsl */ `
-        #include <begin_vertex>
-        float demVertM = sampleDemVertBilinear(uv);
-        vElevM = demVertM;
-        if (length(position) > 1.98) {
-          float normLand = clamp(demVertM / 8850.0, 0.0, 1.0);
-          float dispR = pow(normLand, 0.82) * 0.0175;
-          if (uIsCutaway > 0.5) {
-            float nearYCut = (position.x >= -0.06 && position.z >= -0.06) ? abs(position.y) : 9.9;
-            float nearXCut = (position.y >= -0.06 && position.z >= -0.06) ? abs(position.x) : 9.9;
-            float nearZCut = (position.x >= -0.06 && position.y >= -0.06) ? abs(position.z) : 9.9;
-            dispR *= smoothstep(0.0, 0.08, min(nearYCut, min(nearXCut, nearZCut)));
-          }
-          transformed += normalize(position) * dispR;
-        }
         `
       )
       .replace(
@@ -135,11 +97,13 @@ export function createEarthSurfaceMaterial(textures, sunDirUniform, highlightUni
         /* glsl */ `
         #include <worldpos_vertex>
         vec4 eWorldPos = modelMatrix * vec4(transformed, 1.0);
+        vec3 sphDir = normalize(position);
         vWorldPosEarth = eWorldPos.xyz;
-        vWorldNormEarth = normalize(mat3(modelMatrix) * objectNormal);
-        vLocalDirEarth = normalize(position);
-        vec3 localTan = length(transformed.xz) > 0.001
-          ? normalize(vec3(transformed.z, 0.0, -transformed.x))
+        vWorldNormEarth = normalize(mat3(modelMatrix) * sphDir);
+        vSphereViewNorm = normalize(normalMatrix * sphDir);
+        vLocalDirEarth = sphDir;
+        vec3 localTan = length(sphDir.xz) > 0.001
+          ? normalize(vec3(sphDir.z, 0.0, -sphDir.x))
           : vec3(1.0, 0.0, 0.0);
         vWorldTanEarth = normalize(mat3(modelMatrix) * localTan);
         vWorldBitanEarth = normalize(cross(vWorldNormEarth, vWorldTanEarth));
@@ -155,6 +119,7 @@ export function createEarthSurfaceMaterial(textures, sunDirUniform, highlightUni
         ${GLSL_NOISE_3D}
         uniform vec3 uSunDir;
         uniform sampler2D uDemTex;
+        uniform sampler2D uPomTex;
         uniform sampler2D uAuxTex;
         uniform vec2 uDemTexel;
         uniform sampler2D uCityLights;
@@ -172,45 +137,126 @@ export function createEarthSurfaceMaterial(textures, sunDirUniform, highlightUni
         varying vec3 vWorldNormEarth;
         varying vec3 vWorldTanEarth;
         varying vec3 vWorldBitanEarth;
+        varying vec3 vSphereViewNorm;
         varying vec3 vLocalDirEarth;
         varying vec2 vEarthUv;
-        varying float vElevM;
 
         float unpackDemFragM(vec2 uvCoord) {
           vec4 t = texture2D(uDemTex, vec2(fract(uvCoord.x), clamp(uvCoord.y, 0.0004, 0.9996)));
           return floor(t.r * 255.0 + 0.5) * 256.0 + floor(t.g * 255.0 + 0.5) - 11500.0;
+        }
+
+        float samplePomLod(vec2 uvCoord, float lod) {
+          return textureLod(uPomTex, vec2(fract(uvCoord.x), clamp(uvCoord.y, 0.0005, 0.9995)), lod).r;
         }
         `
       )
       .replace(
         '#include <map_fragment>',
         /* glsl */ `
-        #include <map_fragment>
-        vec3 auxSample = texture2D(uAuxTex, vEarthUv).rgb;
+        vec2 earthUvDx = dFdx(vEarthUv);
+        vec2 earthUvDy = dFdy(vEarthUv);
+        float pomLod = clamp(log2(max(0.0001, max(length(earthUvDx * 4096.0), length(earthUvDy * 2048.0)))), 0.0, 5.0);
+        float surfLod = clamp(pomLod + 0.5, 0.0, 6.0);
+
+        vec3 sunW = normalize(uSunDir);
+        vec3 nW = normalize(vWorldNormEarth);
+        vec3 tW = normalize(vWorldTanEarth);
+        vec3 bW = normalize(vWorldBitanEarth);
+        vec3 viewW = normalize(cameraPosition - vWorldPosEarth);
+        float cosLatE = max(0.24, sin(vEarthUv.y * 3.14159265));
+        float nSun = dot(nW, sunW);
+        float nView = max(0.38, dot(nW, viewW));
+
+        // 1) 8-Step Mipmapped True 3D Parallax Occlusion Mapping (POM) + Secant Refinement
+        vec2 pomUv = vEarthUv;
+        vec3 auxPre = textureLod(uAuxTex, vEarthUv, pomLod).rgb;
+        float pomPre = samplePomLod(vEarthUv, pomLod);
+
+        if (auxPre.g >= 0.36 || pomPre > 0.005) {
+          float pomScale = 0.0028;
+          vec2 viewSlopeUv = vec2(dot(viewW, tW) / cosLatE, dot(viewW, bW) * 2.0) * (pomScale / nView);
+          const float N_STEPS = 8.0;
+          float stepH = 1.0 / N_STEPS;
+          vec2 deltaUv = viewSlopeUv * stepH;
+
+          vec2 curUv = vEarthUv + viewSlopeUv;
+          float curRayH = 1.0;
+          float prevRayH = 1.0;
+          float prevH = samplePomLod(curUv, pomLod);
+
+          if (prevH >= 0.998) {
+            pomUv = curUv;
+          } else {
+            vec2 prevUv = curUv;
+            bool hitPom = false;
+            for (int k = 1; k <= 8; k++) {
+              prevUv = curUv;
+              prevRayH = curRayH;
+              if (k == 8) {
+                curUv = vEarthUv;
+                curRayH = 0.0;
+              } else {
+                curUv -= deltaUv;
+                curRayH = 1.0 - float(k) * stepH;
+              }
+              float sampleH = samplePomLod(curUv, pomLod);
+              if (sampleH >= curRayH) {
+                float dAfter = sampleH - curRayH;
+                float dBefore = max(0.0001, prevRayH - prevH);
+                float weight = clamp(dAfter / (dAfter + dBefore), 0.0, 1.0);
+                pomUv = (k == 8 && sampleH <= 0.004) ? vEarthUv : mix(curUv, prevUv, weight);
+                hitPom = true;
+                break;
+              }
+              prevH = sampleH;
+            }
+            if (!hitPom) pomUv = vEarthUv;
+          }
+        }
+        pomUv = vec2(fract(pomUv.x), clamp(pomUv.y, 0.0008, 0.9992));
+
+        #ifdef USE_MAP
+          vec4 sampledDiffuseColor = textureLod(map, pomUv, surfLod);
+          #ifdef DECODE_VIDEO_TEXTURE
+            sampledDiffuseColor = sRGBTransferEOTF(sampledDiffuseColor);
+          #endif
+          diffuseColor *= sampledDiffuseColor;
+        #endif
+
+        vec3 auxSample = textureLod(uAuxTex, pomUv, pomLod).rgb;
         float tpiSigned = (auxSample.r - 0.5) * 2.0;
         float surfRoughVal = auxSample.g;
         float cliffSlope = auxSample.b;
 
-        vec3 sunW = normalize(uSunDir);
-        vec3 nW = normalize(vWorldNormEarth);
-        float nSun = dot(nW, sunW);
-        vec3 tW = normalize(vWorldTanEarth);
-        vec3 bW = normalize(vWorldBitanEarth);
-        float cosLatE = max(0.24, sin(vEarthUv.y * 3.14159265));
-
-        // 1) Full-60s Topographic Canyon Incision AO + Steep Escarpment Strata Detail
+        // 2) Daylight Albedo Lift: bring out rich forest/hill/canyon color hierarchy while guarding snow caps
+        float lumaOrig = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
         if (surfRoughVal > 0.42) {
-          float canyonAO = mix(1.0, 0.72, smoothstep(-0.06, -0.78, tpiSigned));
-          float crestCatch = mix(1.0, 1.07, smoothstep(0.10, 0.65, tpiSigned));
+          vec3 liftedCol = pow(max(diffuseColor.rgb, vec3(0.001)), vec3(0.70)) * 1.42;
+          float lumLift = dot(liftedCol, vec3(0.2126, 0.7152, 0.0722));
+          vec3 boostedSat = mix(vec3(lumLift), liftedCol, 1.24);
+          float snowProtect = smoothstep(0.44, 0.80, lumaOrig);
+          diffuseColor.rgb = mix(boostedSat, diffuseColor.rgb * 1.12, snowProtect);
+          diffuseColor.rgb = clamp(diffuseColor.rgb, 0.0, 1.16);
+        } else {
+          // Subtle rich cobalt/aquamarine ocean & shallow continental shelf bounce
+          diffuseColor.rgb = clamp(diffuseColor.rgb * 1.22 + vec3(0.003, 0.015, 0.036) * smoothstep(0.015, 0.24, lumaOrig), 0.0, 1.0);
+        }
+
+        // 3) Full-60s Topographic Canyon Incision AO + Ridge Crest Highlights + Cliff Strata
+        if (surfRoughVal > 0.42) {
+          float canyonAO = mix(1.0, 0.68, smoothstep(-0.04, -0.74, tpiSigned));
+          float crestCatch = mix(1.0, 1.15, smoothstep(0.08, 0.62, tpiSigned));
           diffuseColor.rgb *= canyonAO * crestCatch;
 
-          if (cliffSlope > 0.14) {
-            float strataNoise = snoise(vLocalDirEarth * 240.0 + vec3(vElevM * 0.008));
-            diffuseColor.rgb *= (1.0 + strataNoise * 0.11 * smoothstep(0.14, 0.55, cliffSlope));
+          if (cliffSlope > 0.12) {
+            float pomHDetail = samplePomLod(pomUv, 0.0) * 18.0;
+            float strataNoise = snoise(vLocalDirEarth * 260.0 + vec3(pomHDetail));
+            diffuseColor.rgb *= (1.0 + strataNoise * 0.14 * smoothstep(0.12, 0.52, cliffSlope));
           }
         }
 
-        // 2) Real-Time 4-Tap Directional Terrain & Canyon Rim Self-Shadowing against ETOPO 2022 DEM
+        // 4) Real-Time 4-Tap Directional Terrain & Canyon Rim Self-Shadowing against ETOPO 2022 DEM
         if (nSun > -0.02 && surfRoughVal > 0.42) {
           vec2 sunStepDir = vec2(dot(sunW, tW) / cosLatE, dot(sunW, bW) * 2.0);
           float sDirLen = length(sunStepDir);
@@ -219,46 +265,48 @@ export function createEarthSurfaceMaterial(textures, sunDirUniform, highlightUni
             float sinElev = clamp(nSun, 0.02, 0.99);
             float cosElev = sqrt(max(0.02, 1.0 - sinElev * sinElev));
             float raySlope = sinElev / cosElev;
-            float rayMetersPerTexel = (9780.0 * raySlope) / 2.8;
-            float centerM = unpackDemFragM(vEarthUv);
+            float rayMetersPerTexel = (9780.0 * raySlope) / 2.35;
+            float elevAtPomM = unpackDemFragM(pomUv);
             float maxOcc = 0.0;
             for (int st = 0; st < 4; st++) {
-              float distT = st == 0 ? 1.1 : (st == 1 ? 2.4 : (st == 2 ? 4.4 : 7.5));
+              float distT = st == 0 ? 1.2 : (st == 1 ? 2.5 : (st == 2 ? 4.6 : 8.2));
               vec2 sUv = vec2(
-                fract(vEarthUv.x + sunStepDir.x * distT * uDemTexel.x),
-                clamp(vEarthUv.y + sunStepDir.y * distT * uDemTexel.y, 0.001, 0.999)
+                fract(pomUv.x + sunStepDir.x * distT * uDemTexel.x),
+                clamp(pomUv.y + sunStepDir.y * distT * uDemTexel.y, 0.001, 0.999)
               );
               float sElev = unpackDemFragM(sUv);
-              float rayH = centerM + distT * rayMetersPerTexel;
-              float occ = smoothstep(0.0, 320.0, sElev - rayH);
-              maxOcc = max(maxOcc, occ * (1.0 - float(st) * 0.14));
+              float rayH = elevAtPomM + distT * rayMetersPerTexel;
+              float occ = smoothstep(0.0, 360.0, sElev - rayH);
+              maxOcc = max(maxOcc, occ * (1.0 - float(st) * 0.12));
             }
-            diffuseColor.rgb *= (1.0 - maxOcc * 0.60);
+            diffuseColor.rgb *= (1.0 - maxOcc * 0.52);
           }
         }
 
-        // 3) Projected Multi-Tap Cloud Parallax Shadow on Continents & Oceans below cloud shell
+        // 5) Projected Multi-Tap Cloud Parallax Shadow with soft penumbra across ocean & terrain
         float cloudShadowAtten = 0.0;
         if (nSun > -0.05 && uCloudOpacity > 0.01) {
           vec2 sunProj = vec2(dot(sunW, tW) / cosLatE, dot(sunW, bW) * 2.0);
-          float parallax = 0.0046 / max(0.22, nSun + 0.16);
+          float parallax = 0.0085 / max(0.24, nSun + 0.16);
           vec2 shadowUv1 = vec2(
-            fract(vEarthUv.x + uCloudOffset + sunProj.x * parallax),
-            clamp(vEarthUv.y + sunProj.y * parallax, 0.002, 0.998)
+            fract(pomUv.x + uCloudOffset + sunProj.x * parallax),
+            clamp(pomUv.y + sunProj.y * parallax, 0.002, 0.998)
           );
           vec2 shadowUv2 = vec2(
-            fract(vEarthUv.x + uCloudOffset + sunProj.x * (parallax * 0.72)),
-            clamp(vEarthUv.y + sunProj.y * (parallax * 0.72), 0.002, 0.998)
+            fract(pomUv.x + uCloudOffset + sunProj.x * (parallax * 0.70)),
+            clamp(pomUv.y + sunProj.y * (parallax * 0.70), 0.002, 0.998)
           );
           vec4 cs1 = texture2D(uCloudMap, shadowUv1);
           vec4 cs2 = texture2D(uCloudMap, shadowUv2);
-          float cCov = clamp((cs1.a * 0.65 + cs2.a * 0.35 + cs1.r * 0.25) * uCloudOpacity, 0.0, 1.0);
+          float cRaw = clamp((cs1.a * 0.60 + cs2.a * 0.40 + cs1.r * 0.18) * uCloudOpacity, 0.0, 1.0);
+          float cCov = smoothstep(0.10, 0.88, cRaw);
           float dayStr = smoothstep(-0.04, 0.26, nSun);
           cloudShadowAtten = cCov * dayStr;
-          diffuseColor.rgb *= (1.0 - 0.38 * cloudShadowAtten);
+          float waterShadowFade = smoothstep(0.45, 0.36, surfRoughVal);
+          diffuseColor.rgb *= (1.0 - mix(0.36, 0.24, waterShadowFade) * cloudShadowAtten);
         }
 
-        // 4) Procedural Rotating Asteroid Impact Scars, Ejecta Blankets & Crustal Melt
+        // 6) Procedural Rotating Asteroid Impact Scars, Ejecta Blankets & Crustal Melt
         float impCharMask = 0.0;
         vec3 impMagmaGlow = vec3(0.0);
         if (uImpactCount > 0 || uGlobalMelt > 0.001) {
@@ -336,19 +384,38 @@ export function createEarthSurfaceMaterial(textures, sunDirUniform, highlightUni
       .replace(
         '#include <roughnessmap_fragment>',
         /* glsl */ `
-        #include <roughnessmap_fragment>
+        float roughnessFactor = roughness;
+        #ifdef USE_ROUGHNESSMAP
+          vec4 texelRoughness = textureLod(roughnessMap, pomUv, pomLod);
+          roughnessFactor *= texelRoughness.g;
+        #endif
         float waterMaskFrag = smoothstep(0.45, 0.36, surfRoughVal);
-        float smoothSeaRough = clamp(0.37 + snoise(vLocalDirEarth * 85.0) * 0.025 + snoise(vLocalDirEarth * 210.0) * 0.015, 0.31, 0.43);
+        float smoothSeaRough = clamp(0.46 + snoise(vLocalDirEarth * 140.0) * 0.015 + snoise(vLocalDirEarth * 310.0) * 0.010, 0.42, 0.50);
         roughnessFactor = mix(roughnessFactor, smoothSeaRough, waterMaskFrag);
-        roughnessFactor = mix(roughnessFactor, 0.94, clamp(cloudShadowAtten * 1.15, 0.0, 0.95));
+        float shadowRoughTarget = mix(0.94, 0.62, waterMaskFrag);
+        roughnessFactor = mix(roughnessFactor, shadowRoughTarget, clamp(cloudShadowAtten * 0.78, 0.0, 0.85));
         `
       )
       .replace(
         '#include <normal_fragment_maps>',
         /* glsl */ `
-        vec3 smoothWaterGeomN = normal;
-        #include <normal_fragment_maps>
-        normal = normalize(mix(normal, smoothWaterGeomN, waterMaskFrag));
+        #ifdef USE_NORMALMAP_OBJECTSPACE
+          normal = textureLod(normalMap, pomUv, surfLod).xyz * 2.0 - 1.0;
+          #ifdef FLIP_SIDED
+            normal = - normal;
+          #endif
+          #ifdef DOUBLE_SIDED
+            normal = normal * faceDirection;
+          #endif
+          normal = normalize(normalMatrix * normal);
+        #elif defined(USE_NORMALMAP_TANGENTSPACE)
+          vec3 mapN = textureLod(normalMap, pomUv, surfLod).xyz * 2.0 - 1.0;
+          mapN.xy *= normalScale;
+          normal = normalize(tbn * mapN);
+        #elif defined(USE_BUMPMAP)
+          normal = perturbNormalArb(- vViewPosition, normal, dHdxy_fwd(), faceDirection);
+        #endif
+        normal = normalize(mix(normal, normalize(vSphereViewNorm), waterMaskFrag));
         `
       )
       .replace(
@@ -358,7 +425,7 @@ export function createEarthSurfaceMaterial(textures, sunDirUniform, highlightUni
         vec3 wNorm = normalize(vWorldNormEarth);
         float sunDot = dot(wNorm, normalize(uSunDir));
         float nightMask = smoothstep(0.08, -0.22, sunDot);
-        vec3 cityCol = texture2D(uCityLights, vEarthUv).rgb;
+        vec3 cityCol = textureLod(uCityLights, pomUv, pomLod).rgb;
         totalEmissiveRadiance += cityCol * nightMask * 2.15 * (1.0 - clamp(impCharMask, 0.0, 1.0));
         totalEmissiveRadiance += impMagmaGlow;
 
@@ -401,10 +468,10 @@ export function createAtmosphereMaterial(sunDirUniform, atmoOpacityUniform) {
       void main() {
         vec3 N = normalize(vWorldNormal);
         vec3 V = normalize(cameraPosition - vWorldPos);
-        // BackSide sphere: -dot(N, V) is 0.0 at outer edge -> ~0.39 at Earth surface limb -> 1.0 at center
+        // BackSide sphere (1.118*R): -dot(N, V) is 0.0 at outer edge -> ~0.447 at sea-level limb -> 1.0 at center
         float d = clamp(-dot(N, V), 0.0, 1.0);
-        float outerFade = pow(smoothstep(0.0, 0.38, d), 2.1);
-        float innerFade = pow(clamp(1.0 - d, 0.0, 1.0), 5.2);
+        float outerFade = pow(smoothstep(0.0, 0.44, d), 2.1);
+        float innerFade = pow(clamp(1.0 - d, 0.0, 1.0), 4.6);
         float halo = outerFade * innerFade * 3.1;
         float sunDot = dot(N, normalize(uSunDir));
         float sunFactor = smoothstep(-0.42, 0.45, sunDot);

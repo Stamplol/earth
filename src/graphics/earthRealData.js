@@ -185,9 +185,39 @@ export async function generateEarthSceneTextures(onProgress) {
 
   const auxPixels = auxRes.ctx.getImageData(0, 0, W, H).data;
   const waterMask = new Uint8Array(n);
-  for (let i = 0; i < n; i++) {
-    waterMask[i] = auxPixels[i * 4 + 1] < 108 ? 1 : 0;
+  const pomBytes = new Uint8Array(n); // flipY = false GL rows (bottom = S90, top = N90)
+  const pomDenom = Math.log(1 + 8.85 * 2.35);
+
+  for (let y = 0; y < H; y++) {
+    const srcRow = y * W;
+    const dstRow = (H - 1 - y) * W;
+    for (let x = 0; x < W; x++) {
+      const i = srcRow + x;
+      const isWater = auxPixels[i * 4 + 1] < 108 ? 1 : 0;
+      waterMask[i] = isWater;
+
+      const elevKm = heightField[i];
+      if (elevKm <= 0.0) {
+        pomBytes[dstRow + x] = 0;
+      } else {
+        const logH = Math.log(1 + elevKm * 2.35) / pomDenom;
+        const lip = Math.min(1, elevKm / 0.09) * 0.025;
+        const tpi = isWater ? 0.0 : (auxPixels[i * 4] - 128) / 127.0;
+        const hPom = clamp01(lip + logH * 0.87 + tpi * 0.115);
+        pomBytes[dstRow + x] = (hPom * 255 + 0.5) | 0;
+      }
+    }
   }
+
+  const pomTex = new THREE.DataTexture(pomBytes, W, H, THREE.RedFormat);
+  pomTex.minFilter = THREE.LinearMipmapLinearFilter;
+  pomTex.magFilter = THREE.LinearFilter;
+  pomTex.generateMipmaps = true;
+  pomTex.wrapS = THREE.RepeatWrapping;
+  pomTex.wrapT = THREE.ClampToEdgeWrapping;
+  pomTex.flipY = false;
+  pomTex.colorSpace = THREE.NoColorSpace;
+  pomTex.needsUpdate = true;
 
   const crustW = 512, crustH = 256;
   const crustDepthCanvas = new OffscreenCanvas(crustW, crustH);
@@ -227,6 +257,7 @@ export async function generateEarthSceneTextures(onProgress) {
     roughnessMap: auxTex,
     auxTex,
     demTex,
+    pomTex,
     cityLightsMap: makeCanvasTex(cityRes.canvas, true, true),
     crustDepthMap: makeCanvasTex(crustDepthCanvas, false, true),
     cloudMap,

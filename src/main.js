@@ -15,28 +15,12 @@ async function initApp() {
   const loadingScreen = document.getElementById('loading-screen');
   const loaderStatus = document.getElementById('loader-status');
   const loaderFill = document.getElementById('loader-bar-fill');
-  const loaderPct = document.getElementById('loader-pct');
-  const loaderStageEls = Array.from(document.querySelectorAll('#loader-stages [data-stage]'));
 
-  const stageThresholds = [0, 20, 68, 96];
   const updateLoader = (pct, msg) => {
     const safePct = Math.max(0, Math.min(100, Number(pct) || 0));
     loaderFill.style.width = `${safePct}%`;
-    if (loaderPct) loaderPct.textContent = `${Math.round(safePct)}%`;
+    if (loadingScreen) loadingScreen.style.setProperty('--load-p', (safePct / 100).toFixed(3));
     loaderStatus.textContent = msg;
-
-    if (loaderStageEls.length) {
-      let activeIdx = 0;
-      for (let i = 0; i < stageThresholds.length; i++) {
-        if (safePct >= stageThresholds[i]) activeIdx = i;
-      }
-      loaderStageEls.forEach((el, idx) => {
-        const isDone = safePct >= 100 || idx < activeIdx;
-        const isActive = safePct < 100 && idx === activeIdx;
-        el.classList.toggle('is-done', isDone);
-        el.classList.toggle('is-active', isActive);
-      });
-    }
   };
 
   // Generate 100% procedural textures first

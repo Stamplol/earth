@@ -1,10 +1,10 @@
 export const LAYER_ORDER = ['overview', 'crust', 'upper_mantle', 'lower_mantle', 'outer_core', 'inner_core'];
 
-// Real PREM (Dziewonski & Anderson 1981) + NOAA ETOPO 2022 (60s) + NASA Blue Marble NG + CRUST1.0 + NASA NSSDCA
+// Real PREM (Dziewonski & Anderson 1981) + NOAA ETOPO1 + CRUST1.0 + NASA NSSDCA Earth Values
 export const EDUCATIONAL_DATA = {
   overview: {
     id: 'overview',
-    kicker: 'EARTH // ETOPO 2022 (60s) · NASA BLUE MARBLE · PREM 1981',
+    kicker: 'EARTH // ETOPO1 · CRUST1.0 · PREM 1981',
     title: 'ภาพรวมโครงสร้างภายในของโลก',
     subtitle: "Overview of Earth's Internal Structure (PREM)",
     color: '#38bdf8',
@@ -16,7 +16,7 @@ export const EDUCATIONAL_DATA = {
       { label: 'วงโคจร (1.000 AU)', value: 'คาบ 365.256 วัน · เอียงแกน 23.44° · ดวงจันทร์ 1 ดวง' }
     ],
     paragraphs: [
-      'ผิวโลก 3 มิติในแบบจำลองนี้อ้างอิงข้อมูลความสูงภูมิประเทศและท้องมหาสมุทรความละเอียดสูงจริงจาก NOAA ETOPO 2022 (60 arc-second, ~1.85 กม.) ผสานภาพถ่ายดาวเทียม NASA Blue Marble Next Generation และแสงไฟกลางคืน VIIRS Black Marble ร่วมกับความหนาเปลือกโลก CRUST1.0 ทำให้ทุกร่องเขา หุบผาชัน (เช่น แกรนด์แคนยอน, ยาร์ลุงซังโป) สันเขากลางสมุทรแอตแลนติก และร่องลึกมาเรียนาตรงตามโลกจริงทุกประการ',
+      'ผิวโลก 3 มิติในแบบจำลองนี้สร้างจากข้อมูลภูมิประเทศและความลึกมหาสมุทรจริงของ NOAA ETOPO1 ร่วมกับแนวชายฝั่ง Natural Earth 1:50m และความหนาแผ่นน้ำแข็ง/เปลือกโลกจริงจากฐานข้อมูลคลื่นไหวสะเทือน CRUST1.0 ของมหาวิทยาลัย UCSD/LLNL ทำให้เห็นเทือกเขากลางมหาสมุทรแอตแลนติก ร่องลึกมาเรียนา และยอดรากทวีปหิมาลัยตรงตามโลกจริง',
       'ส่วนโครงสร้างภายในทั้ง 5 ชั้นอ้างอิงแบบจำลอง PREM (Preliminary Reference Earth Model, 1981) ซึ่งคำนวณจากการเดินทางของคลื่นแผ่นดินไหว P-wave และ S-wave ทั่วโลก ทำให้ทราบความเร็วคลื่น ความหนาแน่น (2.60 ถึง 13.09 g/cm³) และจุดเปลี่ยนสถานะสำคัญที่ความลึก 24.4 / 400 / 670 / 2,891 และ 5,149.5 กิโลเมตร',
       'หมายเหตุเชิงแบบจำลอง: ในธรรมชาติ เปลือกโลกหนาราว 0.5%–1% ของรัศมีโลก แบบจำลองจึงขยายความหนาเชิงภาพเล็กน้อยโดยยังคงสัดส่วนความลึกโมโฮจริงจาก CRUST1.0 ระหว่างภาคสมุทรกับภาคทวีป'
     ],
@@ -122,10 +122,10 @@ export const EDUCATIONAL_DATA = {
 export const DATA_SOURCES_HTML = `
   <div class="sources-title">แหล่งข้อมูลวิทยาศาสตร์อ้างอิง (Scientific Sources)</div>
   <ul class="sources-list">
-    <li><strong>NOAA ETOPO 2022 (60s Global Relief):</strong> ข้อมูลความสูงภูมิประเทศจริงความละเอียด 1 ลิปดา (~1.85 กม.) ทั้งหุบผา ทิวเขา และท้องมหาสมุทร</li>
-    <li><strong>NASA Blue Marble NG &amp; VIIRS Black Marble:</strong> ภาพถ่ายดาวเทียม MODIS ความละเอียด 8K ปราศจากเมฆ และแสงไฟเมืองกลางคืนจริงทั่วโลก</li>
+    <li><strong>NOAA ETOPO1 (1°×1° Global Relief):</strong> ระดับความสูงแผ่นดิน–พื้นมหาสมุทร แนวเทือกเขากลางสมุทร และร่องลึก</li>
     <li><strong>UCSD/LLNL CRUST1.0 (Laske et al., 2013):</strong> ความหนาเปลือกโลก (Moho 4–78 กม.) และแผ่นน้ำแข็งขั้วโลก</li>
     <li><strong>PREM (Dziewonski &amp; Anderson, 1981 via IRIS):</strong> ความเร็วคลื่น P/S ความหนาแน่น และความลึกแบ่งชั้นภายในโลก</li>
+    <li><strong>Natural Earth 1:50m (NACIS) &amp; USGS:</strong> เส้นแนวชายฝั่ง 309 เกาะ/ทวีป ทะเลสาบ 72 แห่ง และธรณีสัณฐาน</li>
     <li><strong>NASA NSSDCA Planetary &amp; Sun Fact Sheets:</strong> พารามิเตอร์วงโคจร มวล รัศมี แกนเอียง และชั้นบรรยากาศของดวงอาทิตย์และดาวเคราะห์ทั้ง 8 ดวง</li>
   </ul>
 `;
@@ -414,8 +414,8 @@ export const SOLAR_SYSTEM_BODIES = {
     id: 'earth',
     titleTh: 'โลก',
     titleEn: 'EARTH',
-    kicker: 'ETOPO 2022 (60s) · CRUST1.0 · PREM 1981 · NASA',
-    telemetry: 'R 6,371.0 km · Tilt 23.44° · ETOPO 2022 (60s) + NASA Blue Marble + PREM',
+    kicker: 'ETOPO1 · CRUST1.0 · PREM 1981 · NASA',
+    telemetry: 'R 6,371.0 km · Tilt 23.44° · ETOPO1 + CRUST1.0 + PREM',
     color: '#3b9eff',
     hasClouds: true,
     tiltDeg: 23.44,

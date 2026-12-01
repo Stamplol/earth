@@ -22,20 +22,153 @@
   </script>
 
   <link rel="stylesheet" href="./styles/main.css" />
+  <link rel="stylesheet" href="./styles/loader.css" />
   <link rel="stylesheet" href="./styles/impact.css" />
 </head>
 <body>
-  <!-- Minimal Preloader -->
+  <!-- Cinematic Orbital & Geological Preloader -->
   <div id="loading-screen" role="status" aria-live="polite">
-    <div class="loader-orbit">
-      <div class="loader-ring"></div>
-      <div class="loader-ring-inner"></div>
-      <div class="loader-core"></div>
+    <div class="loader-backdrop" aria-hidden="true">
+      <div class="loader-stars loader-stars-far"></div>
+      <div class="loader-stars loader-stars-near"></div>
+      <div class="loader-horizon-arc"></div>
     </div>
-    <div class="loader-title">แบบจำลองโลก 3 มิติและโครงสร้างทางธรณีวิทยา</div>
-    <div class="loader-status" id="loader-status">กำลังสร้างพื้นผิวโลกแบบเรียลไทม์...</div>
-    <div class="loader-bar-track">
-      <div class="loader-bar-fill" id="loader-bar-fill"></div>
+
+    <div class="loader-stage-shell">
+      <div class="loader-astrolabe" aria-hidden="true">
+        <div class="loader-ambient-halo"></div>
+
+        <!-- Precision 60-Tick Azimuth Instrument Dial -->
+        <svg class="loader-dial-svg" viewBox="0 0 220 220" fill="none">
+          <circle cx="110" cy="110" r="102" stroke="rgba(125, 211, 252, 0.14)" stroke-width="1" />
+          <circle cx="110" cy="110" r="98" stroke="rgba(125, 211, 252, 0.34)" stroke-width="3" stroke-dasharray="1.4 8.8625" />
+          <circle cx="110" cy="110" r="96" stroke="rgba(56, 189, 248, 0.55)" stroke-width="5.5" stroke-dasharray="1.8 48.4878" />
+          <circle cx="110" cy="110" r="78" stroke="rgba(255, 255, 255, 0.12)" stroke-width="1" stroke-dasharray="3 6" />
+        </svg>
+
+        <!-- 3D Inclined Orbital Gimbal Rings + Orbiting Moon -->
+        <div class="loader-gimbal loader-gimbal-equatorial">
+          <div class="loader-gimbal-track"></div>
+          <div class="loader-moon-carrier">
+            <div class="loader-moon-node"></div>
+          </div>
+        </div>
+
+        <div class="loader-gimbal loader-gimbal-polar">
+          <div class="loader-gimbal-polar-ring">
+            <div class="loader-polar-beacon"></div>
+          </div>
+        </div>
+
+        <!-- Central 23.44° Tilted Earth with Rotating Relief, Clouds & Exposed Cutaway Core -->
+        <div class="loader-planet-wrap">
+          <svg class="loader-planet-svg" viewBox="0 0 140 140" fill="none">
+            <defs>
+              <clipPath id="loaderEarthClip">
+                <circle cx="70" cy="70" r="56" />
+              </clipPath>
+              <radialGradient id="loaderOceanGrad" cx="68%" cy="30%" r="72%">
+                <stop offset="0%" stop-color="#2563eb" />
+                <stop offset="48%" stop-color="#0f3d7a" />
+                <stop offset="100%" stop-color="#041024" />
+              </radialGradient>
+              <radialGradient id="loaderShadowShade" cx="72%" cy="28%" r="72%">
+                <stop offset="0%" stop-color="rgba(255,255,255,0.14)" />
+                <stop offset="56%" stop-color="rgba(15,23,42,0.0)" />
+                <stop offset="100%" stop-color="rgba(2,6,18,0.72)" />
+              </radialGradient>
+              <radialGradient id="loaderMantleGrad" cx="70" cy="70" r="49" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#fde047" />
+                <stop offset="45%" stop-color="#f97316" />
+                <stop offset="82%" stop-color="#b91c1c" />
+                <stop offset="100%" stop-color="#7f1d1d" />
+              </radialGradient>
+              <radialGradient id="loaderInnerCoreGrad" cx="70" cy="70" r="14" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#ffffff" />
+                <stop offset="55%" stop-color="#fef08a" />
+                <stop offset="100%" stop-color="#f59e0b" />
+              </radialGradient>
+            </defs>
+
+            <g clip-path="url(#loaderEarthClip)">
+              <!-- Deep Ocean Sphere Base -->
+              <circle cx="70" cy="70" r="56" fill="url(#loaderOceanGrad)" />
+
+              <!-- Continuously Drifting Continental Masses (Two Seamless Tiles) -->
+              <g class="loader-continents-drift" opacity="0.9">
+                <path d="M16 42c10-8 24-4 31 5 6 8 2 18 11 23 8 4 5 18-3 25-9 8-18-3-22-14-4-11-23-18-17-39Zm64-15c14-6 31-2 36 10 4 10-8 16-4 28 3 10 14 14 9 27-6 14-21 15-27 3-5-11 2-19-8-26-10-7-17-36-6-42Z" fill="#2f7d4c" />
+                <path d="M28 48c7-3 15 1 18 7 3 5-2 11 4 14-7 4-15-2-19-8-4-6-6-11-3-13Zm62-12c9-2 18 4 19 12-5 3-13 0-17-4-4-4-4-7-2-8Z" fill="#9a8b56" opacity="0.65" />
+                <path d="M136 42c10-8 24-4 31 5 6 8 2 18 11 23 8 4 5 18-3 25-9 8-18-3-22-14-4-11-23-18-17-39Zm64-15c14-6 31-2 36 10 4 10-8 16-4 28 3 10 14 14 9 27-6 14-21 15-27 3-5-11 2-19-8-26-10-7-17-36-6-42Z" fill="#2f7d4c" />
+                <path d="M148 48c7-3 15 1 18 7 3 5-2 11 4 14-7 4-15-2-19-8-4-6-6-11-3-13Zm62-12c9-2 18 4 19 12-5 3-13 0-17-4-4-4-4-7-2-8Z" fill="#9a8b56" opacity="0.65" />
+              </g>
+
+              <!-- Drifting Translucent Cloud Wisps -->
+              <g class="loader-clouds-drift" opacity="0.48">
+                <path d="M10 34c18-5 36 3 54 0 14-2 26 6 44 2m-84 44c22-4 34 6 58 2m-66 18c18 4 38-4 58 1" stroke="#f8fafc" stroke-width="5" stroke-linecap="round" />
+                <path d="M130 34c18-5 36 3 54 0 14-2 26 6 44 2m-84 44c22-4 34 6 58 2m-66 18c18 4 38-4 58 1" stroke="#f8fafc" stroke-width="5" stroke-linecap="round" />
+              </g>
+
+              <!-- Spherical Day/Night Terminator Lighting -->
+              <circle cx="70" cy="70" r="56" fill="url(#loaderShadowShade)" />
+
+              <!-- Exposed 90-Degree Geological Cutaway Sector (Bottom-Right Octant) -->
+              <g>
+                <path d="M70 70 L126 70 A56 56 0 0 1 70 126 Z" fill="#091529" />
+                <path d="M70 70 L122 70 A52 52 0 0 1 70 122 Z" fill="url(#loaderMantleGrad)" />
+                <path d="M70 70 L100 70 A30 30 0 0 1 70 100 Z" fill="#fbbf24" />
+                <path class="loader-core-glow" d="M70 70 L84 70 A14 14 0 0 1 70 84 Z" fill="url(#loaderInnerCoreGrad)" />
+                <!-- Crust & Layer Seam Boundaries -->
+                <path d="M122 70 A52 52 0 0 1 70 122" stroke="#38bdf8" stroke-width="2.2" fill="none" />
+                <path d="M114 70 A44 44 0 0 1 70 114" stroke="rgba(254, 215, 170, 0.35)" stroke-width="0.9" fill="none" />
+                <path d="M100 70 A30 30 0 0 1 70 100" stroke="rgba(254, 240, 138, 0.55)" stroke-width="0.9" fill="none" />
+                <line x1="70" y1="70" x2="126" y2="70" stroke="rgba(255,255,255,0.28)" stroke-width="1" />
+                <line x1="70" y1="70" x2="70" y2="126" stroke="rgba(255,255,255,0.22)" stroke-width="1" />
+              </g>
+
+              <!-- Atmospheric Fresnel Inner Rim -->
+              <circle cx="70" cy="70" r="55" stroke="rgba(125, 211, 252, 0.42)" stroke-width="2" />
+            </g>
+          </svg>
+          <div class="loader-scan-sweep"></div>
+        </div>
+      </div>
+
+      <!-- Telemetry & Progress Module -->
+      <div class="loader-hud">
+        <div class="loader-kicker">PLANETARY GEOPHYSICS // ETOPO1 · CRUST1.0 · PREM</div>
+        <div class="loader-title">แบบจำลองโลก 3 มิติและโครงสร้างทางธรณีวิทยา</div>
+
+        <div class="loader-telemetry-row">
+          <div class="loader-status-wrap">
+            <span class="loader-live-beacon" aria-hidden="true"></span>
+            <div class="loader-status" id="loader-status">กำลังสร้างพื้นผิวโลกแบบเรียลไทม์...</div>
+          </div>
+          <div class="loader-pct" id="loader-pct">0%</div>
+        </div>
+
+        <div class="loader-bar-track">
+          <div class="loader-bar-fill" id="loader-bar-fill"></div>
+        </div>
+
+        <div class="loader-stages" id="loader-stages" aria-hidden="true">
+          <div class="loader-stage-item is-active" data-stage="0">
+            <span class="loader-stage-idx">01 // DEM</span>
+            <span class="loader-stage-name">ธรณี ETOPO1</span>
+          </div>
+          <div class="loader-stage-item" data-stage="1">
+            <span class="loader-stage-idx">02 // MAP</span>
+            <span class="loader-stage-name">ไบโอม &amp; แสงเมือง</span>
+          </div>
+          <div class="loader-stage-item" data-stage="2">
+            <span class="loader-stage-idx">03 // ATM</span>
+            <span class="loader-stage-name">ความชัน &amp; ชั้นเมฆ</span>
+          </div>
+          <div class="loader-stage-item" data-stage="3">
+            <span class="loader-stage-idx">04 // GPU</span>
+            <span class="loader-stage-name">ฉาก WebGL 3 มิติ</span>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 

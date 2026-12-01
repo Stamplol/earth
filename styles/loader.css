@@ -1,0 +1,553 @@
+/* ==========================================================================
+   Cinematic Orbital & Geological Preloader (#loading-screen)
+   ========================================================================== */
+
+#loading-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 20px;
+  overflow: hidden;
+  background:
+    radial-gradient(110% 70% at 50% 108%, rgba(18, 66, 130, 0.34) 0%, rgba(7, 22, 48, 0.22) 38%, rgba(2, 5, 11, 0) 70%),
+    radial-gradient(60% 45% at 84% 12%, rgba(245, 166, 56, 0.08) 0%, rgba(2, 5, 11, 0) 65%),
+    #02050b;
+  transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+              transform 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+              visibility 0.65s;
+}
+
+#loading-screen.hidden {
+  opacity: 0;
+  transform: scale(1.045);
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* Cosmic Parallax Starfields & Planetary Horizon Arc */
+.loader-backdrop {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.loader-stars {
+  position: absolute;
+  inset: -120px 0 0 0;
+  background-repeat: repeat;
+}
+
+.loader-stars-far {
+  background-image:
+    radial-gradient(1px 1px at 14% 22%, rgba(226, 232, 240, 0.55) 50%, transparent 100%),
+    radial-gradient(1px 1px at 31% 68%, rgba(186, 230, 253, 0.45) 50%, transparent 100%),
+    radial-gradient(1px 1px at 54% 19%, rgba(226, 232, 240, 0.50) 50%, transparent 100%),
+    radial-gradient(1px 1px at 78% 43%, rgba(254, 243, 199, 0.45) 50%, transparent 100%),
+    radial-gradient(1px 1px at 91% 81%, rgba(226, 232, 240, 0.45) 50%, transparent 100%),
+    radial-gradient(1px 1px at 42% 88%, rgba(186, 230, 253, 0.40) 50%, transparent 100%);
+  background-size: 460px 460px;
+  opacity: 0.62;
+  animation: starDriftFar 42s linear infinite;
+}
+
+.loader-stars-near {
+  background-image:
+    radial-gradient(1.5px 1.5px at 22% 36%, rgba(255, 255, 255, 0.85) 45%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 66% 24%, rgba(125, 211, 252, 0.82) 45%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 84% 64%, rgba(253, 230, 138, 0.75) 45%, transparent 100%),
+    radial-gradient(1.2px 1.2px at 11% 79%, rgba(224, 242, 254, 0.72) 45%, transparent 100%),
+    radial-gradient(1.4px 1.4px at 49% 54%, rgba(255, 255, 255, 0.78) 45%, transparent 100%);
+  background-size: 380px 380px;
+  opacity: 0.85;
+  animation: starDriftNear 26s linear infinite, starTwinkle 4.5s ease-in-out infinite alternate;
+}
+
+.loader-horizon-arc {
+  position: absolute;
+  left: 50%;
+  bottom: -44vw;
+  width: 140vw;
+  height: 54vw;
+  min-width: 720px;
+  min-height: 290px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 6%, rgba(56, 189, 248, 0.14) 0%, rgba(30, 86, 160, 0.08) 28%, transparent 62%);
+  border-top: 1px solid rgba(125, 211, 252, 0.18);
+  box-shadow: 0 -8px 46px rgba(59, 158, 255, 0.15);
+  animation: horizonBreathe 6s ease-in-out infinite;
+}
+
+@keyframes starDriftFar {
+  from { transform: translateY(0); }
+  to   { transform: translateY(115px); }
+}
+
+@keyframes starDriftNear {
+  from { transform: translateY(0) translateX(0); }
+  to   { transform: translateY(152px) translateX(-24px); }
+}
+
+@keyframes starTwinkle {
+  0%   { opacity: 0.62; }
+  100% { opacity: 0.96; }
+}
+
+@keyframes horizonBreathe {
+  0%, 100% { opacity: 0.78; transform: translateX(-50%) scale(1); }
+  50%      { opacity: 1;    transform: translateX(-50%) scale(1.015); }
+}
+
+/* Main Foreground Stack */
+.loader-stage-shell {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: min(460px, 92vw);
+}
+
+/* Hero 3D Orbital Astrolabe & Planetary Cutaway Assembly */
+.loader-astrolabe {
+  position: relative;
+  width: 210px;
+  height: 210px;
+  margin-bottom: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  perspective: 720px;
+  transform-style: preserve-3d;
+}
+
+.loader-ambient-halo {
+  position: absolute;
+  width: 176px;
+  height: 176px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(59, 158, 255, 0.28) 0%, rgba(29, 78, 216, 0.14) 38%, rgba(14, 116, 144, 0.04) 58%, rgba(2, 5, 11, 0) 74%);
+  animation: haloPulse 3.6s ease-in-out infinite;
+}
+
+@keyframes haloPulse {
+  0%, 100% { transform: scale(0.96); opacity: 0.75; }
+  50%      { transform: scale(1.08); opacity: 1; }
+}
+
+.loader-dial-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  animation: dialRotateCW 36s linear infinite;
+}
+
+@keyframes dialRotateCW {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+
+/* 3D Orbital Rings & Moon Satellite */
+.loader-gimbal {
+  position: absolute;
+  inset: 14px;
+  border-radius: 50%;
+  transform-style: preserve-3d;
+  pointer-events: none;
+}
+
+.loader-gimbal-equatorial {
+  transform: rotateX(70deg) rotateY(-16deg);
+}
+
+.loader-gimbal-track {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(125, 211, 252, 0.26);
+  box-shadow: 0 0 12px rgba(59, 158, 255, 0.16);
+}
+
+.loader-moon-carrier {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  transform-style: preserve-3d;
+  animation: orbitSpin 5.4s linear infinite;
+}
+
+.loader-moon-node {
+  position: absolute;
+  top: -5px;
+  left: 50%;
+  width: 11px;
+  height: 11px;
+  margin-left: -5.5px;
+  border-radius: 50%;
+  transform: rotateX(-70deg);
+  background: radial-gradient(circle at 32% 30%, #f8fafc 0%, #cbd5e1 52%, #334155 100%);
+  box-shadow: 0 0 10px rgba(226, 232, 240, 0.75), 0 0 22px rgba(56, 189, 248, 0.45);
+}
+
+.loader-gimbal-polar {
+  inset: 22px;
+  transform: rotateY(66deg) rotateX(22deg);
+}
+
+.loader-gimbal-polar-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1px dashed rgba(251, 191, 36, 0.34);
+  animation: orbitSpinReverse 9.2s linear infinite;
+}
+
+.loader-polar-beacon {
+  position: absolute;
+  right: -3.5px;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  margin-top: -3.5px;
+  border-radius: 50%;
+  background: #fbbf24;
+  box-shadow: 0 0 10px #fbbf24, 0 0 18px rgba(245, 158, 11, 0.7);
+}
+
+@keyframes orbitSpin {
+  from { transform: rotateZ(0deg); }
+  to   { transform: rotateZ(360deg); }
+}
+
+@keyframes orbitSpinReverse {
+  from { transform: rotateZ(360deg); }
+  to   { transform: rotateZ(0deg); }
+}
+
+/* Central Tilted 23.44° Planetary Core & Geological Cutaway Sphere */
+.loader-planet-wrap {
+  position: relative;
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  transform: rotate(-23.44deg);
+  box-shadow:
+    0 0 0 1px rgba(125, 211, 252, 0.32),
+    0 0 28px rgba(59, 158, 255, 0.38),
+    inset 0 0 20px rgba(56, 189, 248, 0.25);
+  overflow: hidden;
+  background: radial-gradient(circle at 65% 28%, #1a4f96 0%, #0b244c 58%, #040d1d 100%);
+  animation: planetFloat 5s ease-in-out infinite;
+}
+
+@keyframes planetFloat {
+  0%, 100% { transform: rotate(-23.44deg) translateY(0px); }
+  50%      { transform: rotate(-23.44deg) translateY(-3px); }
+}
+
+.loader-planet-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.loader-continents-drift {
+  animation: continentScroll 14s linear infinite;
+}
+
+.loader-clouds-drift {
+  animation: cloudScroll 9.5s linear infinite;
+}
+
+@keyframes continentScroll {
+  from { transform: translateX(0px); }
+  to   { transform: translateX(-120px); }
+}
+
+@keyframes cloudScroll {
+  from { transform: translateX(-120px); }
+  to   { transform: translateX(0px); }
+}
+
+.loader-core-glow {
+  transform-origin: 70px 70px;
+  animation: coreHeartbeat 2.4s ease-in-out infinite;
+}
+
+@keyframes coreHeartbeat {
+  0%, 100% { opacity: 0.88; transform: scale(1); }
+  50%      { opacity: 1;    transform: scale(1.06); }
+}
+
+.loader-scan-sweep {
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  background: conic-gradient(
+    from 0deg,
+    rgba(56, 189, 248, 0.26) 0deg,
+    rgba(56, 189, 248, 0.04) 48deg,
+    transparent 96deg,
+    transparent 360deg
+  );
+  mix-blend-mode: screen;
+  pointer-events: none;
+  animation: dialRotateCW 3.4s linear infinite;
+}
+
+/* Scientific Telemetry Readout & Progress HUD */
+.loader-hud {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.loader-kicker {
+  font-family: ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(125, 211, 252, 0.86);
+  margin-bottom: 8px;
+}
+
+.loader-title {
+  font-family: var(--font-display);
+  font-size: clamp(1.06rem, 2.7vw, 1.3rem);
+  font-weight: 600;
+  letter-spacing: 0.015em;
+  color: #f8fafc;
+  margin-bottom: 16px;
+  line-height: 1.32;
+  text-shadow: 0 2px 18px rgba(59, 158, 255, 0.22);
+}
+
+.loader-telemetry-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+  min-height: 20px;
+}
+
+.loader-status-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  text-align: left;
+}
+
+.loader-live-beacon {
+  flex: 0 0 auto;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #38bdf8;
+  box-shadow: 0 0 8px rgba(56, 189, 248, 0.9);
+  animation: beaconPulse 1.4s ease-in-out infinite;
+}
+
+@keyframes beaconPulse {
+  0%, 100% { transform: scale(0.85); opacity: 0.65; }
+  50%      { transform: scale(1.2);  opacity: 1; }
+}
+
+.loader-status {
+  font-size: 0.8rem;
+  color: #cbd5e1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.loader-pct {
+  flex: 0 0 auto;
+  font-family: ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace;
+  font-size: 0.82rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: #7dd3fc;
+}
+
+/* Precision Dual-Layer Progress Bar */
+.loader-bar-track {
+  position: relative;
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.9);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  overflow: hidden;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.7);
+}
+
+.loader-bar-fill {
+  position: relative;
+  width: 0%;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #1d4ed8 0%, #3b9eff 58%, #7dd3fc 100%);
+  box-shadow: 0 0 14px rgba(59, 158, 255, 0.6);
+  transition: width 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.loader-bar-fill::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.45) 50%, transparent 100%);
+  animation: barShimmer 1.45s linear infinite;
+}
+
+.loader-bar-fill::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  transform: translate(50%, -50%);
+  border-radius: 50%;
+  background: #e0f2fe;
+  box-shadow: 0 0 8px #bae6fd, 0 0 14px rgba(56, 189, 248, 0.9);
+}
+
+@keyframes barShimmer {
+  from { transform: translateX(-100%); }
+  to   { transform: translateX(180%); }
+}
+
+/* Telemetry Pipeline Stage Strip */
+.loader-stages {
+  margin-top: 16px;
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.loader-stage-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  padding: 7px 8px;
+  border-radius: 5px;
+  background: rgba(15, 23, 42, 0.48);
+  border: 1px solid rgba(148, 163, 184, 0.10);
+  text-align: left;
+  transition: border-color 0.25s ease, background 0.25s ease, opacity 0.25s ease;
+  opacity: 0.48;
+}
+
+.loader-stage-idx {
+  font-family: ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace;
+  font-size: 0.62rem;
+  font-weight: 600;
+  color: #64748b;
+  letter-spacing: 0.06em;
+}
+
+.loader-stage-name {
+  font-size: 0.68rem;
+  font-weight: 500;
+  color: #94a3b8;
+  line-height: 1.25;
+}
+
+.loader-stage-item.is-active {
+  opacity: 1;
+  background: rgba(16, 40, 74, 0.56);
+  border-color: rgba(56, 189, 248, 0.36);
+}
+
+.loader-stage-item.is-active .loader-stage-idx {
+  color: #38bdf8;
+}
+
+.loader-stage-item.is-active .loader-stage-name {
+  color: #f1f5f9;
+}
+
+.loader-stage-item.is-done {
+  opacity: 0.92;
+  background: rgba(12, 34, 56, 0.42);
+  border-color: rgba(52, 211, 153, 0.28);
+}
+
+.loader-stage-item.is-done .loader-stage-idx {
+  color: #34d399;
+}
+
+.loader-stage-item.is-done .loader-stage-name {
+  color: #cbd5e1;
+}
+
+/* Error State Guard */
+#loading-screen.is-error .loader-live-beacon {
+  background: #f87171;
+  box-shadow: 0 0 10px rgba(248, 113, 113, 0.9);
+}
+
+#loading-screen.is-error .loader-bar-fill {
+  background: linear-gradient(90deg, #dc2626, #f87171);
+}
+
+/* Mobile Responsive Adjustments */
+@media (max-width: 600px) {
+  .loader-astrolabe {
+    width: 172px;
+    height: 172px;
+    margin-bottom: 18px;
+  }
+
+  .loader-planet-wrap {
+    width: 98px;
+    height: 98px;
+  }
+
+  .loader-kicker {
+    font-size: 0.61rem;
+    letter-spacing: 0.12em;
+  }
+
+  .loader-stages {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+  }
+
+  .loader-status {
+    font-size: 0.76rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loader-stars-far,
+  .loader-stars-near,
+  .loader-horizon-arc,
+  .loader-ambient-halo,
+  .loader-dial-svg,
+  .loader-moon-carrier,
+  .loader-gimbal-polar-ring,
+  .loader-planet-wrap,
+  .loader-continents-drift,
+  .loader-clouds-drift,
+  .loader-core-glow,
+  .loader-scan-sweep,
+  .loader-live-beacon,
+  .loader-bar-fill::before {
+    animation: none !important;
+  }
+}

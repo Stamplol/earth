@@ -15,10 +15,28 @@ async function initApp() {
   const loadingScreen = document.getElementById('loading-screen');
   const loaderStatus = document.getElementById('loader-status');
   const loaderFill = document.getElementById('loader-bar-fill');
+  const loaderPct = document.getElementById('loader-pct');
+  const loaderStageEls = Array.from(document.querySelectorAll('#loader-stages [data-stage]'));
 
+  const stageThresholds = [0, 20, 68, 96];
   const updateLoader = (pct, msg) => {
-    loaderFill.style.width = `${pct}%`;
+    const safePct = Math.max(0, Math.min(100, Number(pct) || 0));
+    loaderFill.style.width = `${safePct}%`;
+    if (loaderPct) loaderPct.textContent = `${Math.round(safePct)}%`;
     loaderStatus.textContent = msg;
+
+    if (loaderStageEls.length) {
+      let activeIdx = 0;
+      for (let i = 0; i < stageThresholds.length; i++) {
+        if (safePct >= stageThresholds[i]) activeIdx = i;
+      }
+      loaderStageEls.forEach((el, idx) => {
+        const isDone = safePct >= 100 || idx < activeIdx;
+        const isActive = safePct < 100 && idx === activeIdx;
+        el.classList.toggle('is-done', isDone);
+        el.classList.toggle('is-active', isActive);
+      });
+    }
   };
 
   // Generate 100% procedural textures first
@@ -380,10 +398,10 @@ async function initApp() {
 
   // Render one warm frame & fade out loading screen cleanly
   renderer.render(scene, camera);
-  updateLoader(100, 'พร้อมสำรวจโครงสร้างโลกและระบบสุริยะ 3 มิติ');
+  updateLoader(100, 'พร้อมสำรวจโครงสร้างโลก 3 มิติและธรณีวิทยา');
   setTimeout(() => {
     loadingScreen.classList.add('hidden');
-  }, 150);
+  }, 300);
 
   // =========================================================================
   // 60 FPS ANIMATION & TRANSITION LOOP
@@ -575,6 +593,8 @@ async function initApp() {
 
 initApp().catch((err) => {
   console.error('Initialization error:', err);
+  const screen = document.getElementById('loading-screen');
+  if (screen) screen.classList.add('is-error');
   const status = document.getElementById('loader-status');
   if (status) status.textContent = 'เกิดข้อผิดพลาดในการสร้างฉาก WebGL กรุณารีเฟรชหน้าเว็บ';
 });

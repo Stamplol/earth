@@ -191,6 +191,7 @@ async function initApp() {
 
   const impactSim = createImpactSimulator({
     camera,
+    controls,
     renderer,
     raycaster,
     uTime,

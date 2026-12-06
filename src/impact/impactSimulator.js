@@ -32,6 +32,7 @@ import { createImpactEffects } from './effects.js';
 
 export function createImpactSimulator({
   camera,
+  controls = null,
   renderer,
   raycaster,
   uTime,
@@ -85,10 +86,17 @@ export function createImpactSimulator({
   };
 
   let isActive = false;
+  let followTarget = false;
+  let followAstId = null;
   let lastAimLocalDir = null;
   let lastAimTime = 0;
   let shakeIntensity = 0;
   const shakeOffset = new THREE.Vector3();
+  const _zAxis = new THREE.Vector3(0, 0, 1);
+  const _velDirTmp = new THREE.Vector3();
+  const _qInvTmp = new THREE.Quaternion();
+  const _camTargetTmp = new THREE.Vector3();
+  const _zeroVec = new THREE.Vector3(0, 0, 0);
 
   const gravity = createGravitySolver({ earthTiltGroup, earthMoonMesh, M_PER_SCENE, cfg, camera });
   const audio = createImpactAudio(() => cfg.sfxEnabled);
@@ -148,6 +156,7 @@ export function createImpactSimulator({
   const chkPrev = document.getElementById('imp-chk-prev');
   const chkSfx = document.getElementById('imp-chk-sfx');
 
+  const impBtnFollow = document.getElementById('imp-btn-follow');
   const impBtnSpin = document.getElementById('imp-btn-spin');
   const impBtnClouds = document.getElementById('imp-btn-clouds');
 
@@ -156,7 +165,8 @@ export function createImpactSimulator({
   }
 
   function launchAsteroid(opts) {
-    effects.spawnAsteroid(opts);
+    const id = effects.spawnAsteroid(opts);
+    followAstId = id;
     updateActiveCountBadge();
   }
 
@@ -269,13 +279,23 @@ export function createImpactSimulator({
 
     const waveMaxRad = Math.min(Math.PI * 0.94, Math.max(0.14, visAngRad * 4.2 + Math.log10(Math.max(1, report.energyMt + 1)) * 0.075));
     const fbMaxScene = Math.min(1.85, Math.max(0.06, visAngRad * R_CRUST_OUT * 1.45));
-    effects.spawnFireball(localDir, fbMaxScene, isAirburst ? 0xbae6fd : 0xffaa44, isAirburst ? 0.025 : 0.004, 0.9 + Math.min(2.2, Math.log10(Math.max(1, report.energyMt + 1)) * 0.16));
+    effects.spawnFireball(
+      localDir,
+      fbMaxScene,
+      isAirburst ? 0xbae6fd : (terrain.isOcean ? 0x38bdf8 : 0xffaa44),
+      isAirburst ? 0.025 : 0.004,
+      0.9 + Math.min(2.2, Math.log10(Math.max(1, report.energyMt + 1)) * 0.16),
+      terrain.isOcean && !isAirburst
+    );
     effects.spawnSphericalShockwave(localDir, waveMaxRad, isAirburst ? 0x38bdf8 : (terrain.isOcean ? 0x7dd3fc : 0xff7b29), 0.45 + waveMaxRad * 0.25, 0.04 + visAngRad * 0.25, isAirburst ? 1.016 : 1.007);
     if (report.energyMt >= 1000) {
       effects.spawnSphericalShockwave(localDir, Math.min(Math.PI * 0.95, waveMaxRad * 1.45), 0xfef08a, 0.72, 0.024, 1.004);
     }
 
     effects.spawnEjectaPlume(worldPosM, speedMS, report.energyMt, terrain.isOcean, isAirburst);
+    if (!isAirburst) {
+      effects.spawnOrbitalDebrisRing(localDir, report.energyMt);
+    }
 
     if (cfg.sfxEnabled) {
       audio.playImpactSfx(report.energyMt, isAirburst);
@@ -353,6 +373,19 @@ export function createImpactSimulator({
     );
   }
 
+  function syncSliderFills() {
+    const ranges = [slDiam, slVel, slDens, slYield, slAngle, slDist, slSwarm];
+    for (let i = 0; i < ranges.length; i++) {
+      const el = ranges[i];
+      if (!el) continue;
+      const mn = Number(el.min || 0);
+      const mx = Number(el.max || 100);
+      const val = Number(el.value || 0);
+      const pct = mx > mn ? ((val - mn) / (mx - mn)) * 100 : 0;
+      el.style.setProperty('--pct', `${pct.toFixed(1)}%`);
+    }
+  }
+
   function updateAimPredictionStats(localDir, vArrMS, massKg) {
     const terrain = sampleEarthTerrain(localDir, textures);
     elPredCoord.textContent = terrain.coordStr;
@@ -365,6 +398,11 @@ export function createImpactSimulator({
       speedMS: vArrMS, angleDeg: cfg.angleDeg, terrain,
       isAirburst: likelyAirburst, airburstAltM: 22000
     });
+    const predAngRad = likelyAirburst
+      ? (rep.blast5PsiM / R_EARTH_M)
+      : ((rep.finalDiamM * 0.5) / R_EARTH_M);
+    effects.setPredictedBlastRadius(predAngRad);
+
     elPredCrater.textContent = likelyAirburst
       ? `Airburst คาดการณ์ · 5psi ${fmtLength(rep.blast5PsiM)}`
       : `หลุม ~${fmtLength(rep.finalDiamM)} · Mw ${rep.seismicMw.toFixed(1)}`;
@@ -378,6 +416,7 @@ export function createImpactSimulator({
     valAngle.textContent = `${cfg.angleDeg}°`;
     valDist.textContent = `${cfg.distRe.toFixed(1)} R⊕`;
     valSwarm.textContent = `${cfg.swarmCount} ลูก`;
+    syncSliderFills();
 
     const r0 = cfg.diamM * 0.5;
     const m = (4 / 3) * Math.PI * r0 * r0 * r0 * cfg.dens;
@@ -423,6 +462,7 @@ export function createImpactSimulator({
 
   function fireAtWorldPoint(worldHitPoint) {
     audio.ensureAudio();
+    audio.playLaunchWhoosh(cfg.velKmS);
     const count = cfg.launchMode === 'barrage' ? cfg.swarmCount : 1;
     for (let i = 0; i < count; i++) {
       const hitPt = worldHitPoint.clone();
@@ -453,6 +493,7 @@ export function createImpactSimulator({
 
   function fireOrbitalSlingshot(ray) {
     audio.ensureAudio();
+    audio.playLaunchWhoosh(cfg.velKmS);
     const camDir = new THREE.Vector3();
     camera.getWorldDirection(camDir);
     const launchScene = camera.position.clone()
@@ -480,6 +521,7 @@ export function createImpactSimulator({
 
   function fireRandomSwarm() {
     audio.ensureAudio();
+    audio.playLaunchWhoosh(cfg.velKmS);
     const n = cfg.swarmCount;
     const baseDir = camera.position.clone().normalize();
     for (let i = 0; i < n; i++) {
@@ -599,6 +641,22 @@ export function createImpactSimulator({
 
   function update(dt) {
     effects.ageCraters(dt);
+    effects.updateEffectsUniforms(uTime.value);
+
+    if (controls) {
+      if (isActive && followTarget && effects.asteroids.length > 0) {
+        let tracked = effects.asteroids.find((a) => a.id === followAstId);
+        if (!tracked) {
+          tracked = effects.asteroids[effects.asteroids.length - 1];
+          followAstId = tracked.id;
+        }
+        _camTargetTmp.copy(tracked.mesh.position);
+        controls.target.lerp(_camTargetTmp, 1 - Math.exp(-8.5 * dt));
+      } else if (controls.target.lengthSq() > 1e-6) {
+        controls.target.lerp(_zeroVec, 1 - Math.exp(-5.0 * dt));
+        if (controls.target.lengthSq() < 1e-6) controls.target.set(0, 0, 0);
+      }
+    }
 
     if (!isActive && effects.asteroids.length === 0 && effects.shockwaves.length === 0 && effects.fireballs.length === 0) {
       shakeIntensity = 0;
@@ -701,15 +759,32 @@ export function createImpactSimulator({
         ast.mesh.rotateOnAxis(ast.spinAxis, dt * ast.spinSpeed * Math.min(4, Math.max(0.2, cfg.timeScale)));
 
         const pHeat = ast.plasmaHeat;
-        ast.plasmaMat.opacity = pHeat * 0.88;
-        ast.plasmaMesh.scale.setScalar(1.0 + pHeat * 0.65);
-        ast.mat.emissive.setRGB(0.1 + pHeat * 0.9, 0.08 + pHeat * 0.45, 0.06 + pHeat * 0.12);
-        ast.mat.emissiveIntensity = 0.4 + pHeat * 2.4;
+        ast.plasmaMat.uniforms.uHeat.value = pHeat;
+        ast.plasmaMesh.scale.setScalar(1.0 + pHeat * 0.55);
+        _velDirTmp.set(ast.vx, ast.vy, ast.vz);
+        if (_velDirTmp.lengthSq() > 1e-3) {
+          _velDirTmp.normalize();
+          _qInvTmp.copy(ast.mesh.quaternion).invert();
+          _velDirTmp.applyQuaternion(_qInvTmp);
+          ast.plasmaMesh.quaternion.setFromUnitVectors(_zAxis, _velDirTmp);
+        }
+        ast.mat.emissive.setRGB(0.08 + pHeat * 0.92, 0.06 + pHeat * 0.42, 0.04 + pHeat * 0.10);
+        ast.mat.emissiveIntensity = 0.45 + pHeat * 2.5;
+
+        if (pHeat > 0.14 && cfg.timeScale > 0) {
+          ast.wakeAccum += dt * (14 + pHeat * 40);
+          if (ast.wakeAccum >= 1) {
+            const wakeCount = Math.min(5, Math.floor(ast.wakeAccum));
+            ast.wakeAccum -= wakeCount;
+            effects.spawnMeteorWake(ast, wakeCount);
+          }
+        }
 
         ast.trailAccum += dt;
         if (ast.trailAccum >= 0.025) {
           ast.trailAccum = 0;
           const buf = ast.trailBuf;
+          const colBuf = ast.trailColBuf;
           const maxPts = buf.length / 3;
           if (ast.trailCount < maxPts) {
             const pIdx = ast.trailCount * 3;
@@ -724,8 +799,25 @@ export function createImpactSimulator({
             buf[(maxPts - 1) * 3 + 1] = sy;
             buf[(maxPts - 1) * 3 + 2] = sz;
           }
+
+          let tr = 0.98, tg = 0.74, tb = 0.28;
+          if (pHeat > 0.22) {
+            tr = 1.0; tg = 0.48; tb = 0.14;
+          } else if (ast.comp === 'ice') {
+            tr = 0.42; tg = 0.85; tb = 1.0;
+          }
+          const activePts = Math.max(2, ast.trailCount);
+          for (let k = 0; k < maxPts; k++) {
+            const cIdx = k * 3;
+            const prog = k < activePts ? k / (activePts - 1) : 1.0;
+            const fade = prog * prog;
+            colBuf[cIdx]     = tr * fade;
+            colBuf[cIdx + 1] = tg * fade;
+            colBuf[cIdx + 2] = tb * fade;
+          }
+
           ast.trailGeo.attributes.position.needsUpdate = true;
-          ast.trailMat.color.setHex(pHeat > 0.25 ? 0xff7b29 : (ast.comp === 'ice' ? 0x7dd3fc : 0xfbbf24));
+          ast.trailGeo.attributes.color.needsUpdate = true;
         }
       }
     }
@@ -785,6 +877,7 @@ export function createImpactSimulator({
 
     impBtnSpin.classList.toggle('active', state.autoRotate);
     impBtnClouds.classList.toggle('active', state.cloudsEnabled);
+    impBtnFollow?.classList.toggle('active', followTarget);
     audio.playUnlockChime();
     showToast('☄️ SECRET MODE UNLOCKED // PROJECT IMPACTOR — โหมดยิงดาวเคราะห์น้อยฟิสิกส์จริง');
   }
@@ -792,13 +885,26 @@ export function createImpactSimulator({
   function exit() {
     if (!isActive) return;
     isActive = false;
-    document.body.classList.remove('impact-mode', 'imp-open-lab', 'imp-open-tel');
+    followTarget = false;
+    followAstId = null;
+    impBtnFollow?.classList.remove('active');
+    document.body.classList.remove('impact-mode', 'imp-open-lab', 'imp-open-tel', 'imp-lab-collapsed', 'imp-tel-collapsed');
     effects.hidePreview();
     renderer.domElement.style.cursor = 'grab';
     showToast('กลับสู่โหมดสำรวจโครงสร้างโลกปกติ');
   }
 
   // Bind All Customizer UI Controls
+  document.querySelectorAll('#imp-lab-tabs .imp-tab-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const targetTab = btn.dataset.tab;
+      document.querySelectorAll('#imp-lab-tabs .imp-tab-btn').forEach((b) => b.classList.toggle('active', b === btn));
+      document.querySelectorAll('#impact-lab-panel .imp-tab-pane').forEach((pane) => {
+        pane.classList.toggle('active', pane.dataset.pane === targetTab);
+      });
+    });
+  });
+
   document.querySelectorAll('#imp-preset-grid .imp-preset-btn').forEach((btn) => {
     btn.addEventListener('click', () => applyPreset(btn.dataset.preset));
   });
@@ -808,11 +914,11 @@ export function createImpactSimulator({
       cfg.launchMode = btn.dataset.lmode;
       document.querySelectorAll('#imp-mode-row .imp-seg-btn').forEach((b) => b.classList.toggle('active', b === btn));
       if (cfg.launchMode === 'aim') {
-        elHintBar.textContent = '🎯 โหมดเล็งเป้า: เลื่อนเมาส์บนโลกเพื่อดูเส้นโค้ง RK4 • คลิกเพื่อยิงดาวเคราะห์น้อย • ลากเพื่อหมุนมุมกล้อง • Esc เพื่อออก';
+        elHintBar.textContent = '🎯 เลื่อนเมาส์บนโลกเพื่อดูเส้นโค้ง RK4 • คลิกเพื่อยิง • ลากเพื่อหมุนมุมกล้อง • Esc เพื่อออก';
       } else if (cfg.launchMode === 'slingshot') {
-        elHintBar.textContent = '🛸 โหมดยิงวงโคจร: เล็งไปในอวกาศข้างโลกเพื่อส่งเข้าวงโคจร เหวี่ยงแรงโน้มถ่วง หรือทดสอบแรงไทดัล Roche!';
+        elHintBar.textContent = '🛸 โหมดวงโคจร: คลิกในอวกาศข้างโลกเพื่อส่งวัตถุเข้าวงโคจร เหวี่ยงแรงโน้มถ่วง หรือทดสอบ Roche!';
       } else {
-        elHintBar.textContent = '☄️ โหมดฝนอุกกาบาต: คลิกบนพื้นที่โลกเพื่อระดมยิงฝูงดาวเคราะห์น้อยพร้อมกัน!';
+        elHintBar.textContent = '☄️ โหมดระดมยิง: คลิกบนพื้นผิวโลกเพื่อปล่อยฝูงดาวเคราะห์น้อยถล่มพร้อมกัน!';
       }
     });
   });
@@ -862,6 +968,13 @@ export function createImpactSimulator({
     }
     fireRandomSwarm();
   });
+  impBtnFollow?.addEventListener('click', () => {
+    followTarget = !followTarget;
+    impBtnFollow.classList.toggle('active', followTarget);
+    if (followTarget && effects.asteroids.length > 0) {
+      followAstId = effects.asteroids[effects.asteroids.length - 1].id;
+    }
+  });
   document.getElementById('imp-btn-reset').addEventListener('click', resetEarth);
   document.getElementById('imp-btn-exit').addEventListener('click', exit);
 
@@ -875,6 +988,19 @@ export function createImpactSimulator({
     state.cloudsEnabled = !state.cloudsEnabled;
     impBtnClouds.classList.toggle('active', state.cloudsEnabled);
     btnClouds.classList.toggle('active', state.cloudsEnabled);
+  });
+
+  document.getElementById('imp-btn-collapse-lab')?.addEventListener('click', () => {
+    document.body.classList.add('imp-lab-collapsed');
+  });
+  document.getElementById('imp-reopen-lab')?.addEventListener('click', () => {
+    document.body.classList.remove('imp-lab-collapsed');
+  });
+  document.getElementById('imp-btn-collapse-tel')?.addEventListener('click', () => {
+    document.body.classList.add('imp-tel-collapsed');
+  });
+  document.getElementById('imp-reopen-tel')?.addEventListener('click', () => {
+    document.body.classList.remove('imp-tel-collapsed');
   });
 
   document.getElementById('imp-btn-mob-lab').addEventListener('click', () => {
@@ -911,6 +1037,11 @@ export function createImpactSimulator({
   const konamiSeq = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a'];
   let konamiIdx = 0;
   window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && isActive) {
+      e.preventDefault();
+      exit();
+      return;
+    }
     if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'TEXTAREA')) return;
     if (e.shiftKey && (e.key === 'A' || e.key === 'a') && !e.ctrlKey && !e.metaKey) {
       e.preventDefault();

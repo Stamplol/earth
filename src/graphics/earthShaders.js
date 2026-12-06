@@ -78,11 +78,13 @@ export function createEarthSurfaceMaterial(textures, sunDirUniform, highlightUni
         '#include <common>',
         /* glsl */ `
         #include <common>
+        uniform vec3 uSunDir;
         varying vec3 vWorldPosEarth;
         varying vec3 vWorldNormEarth;
         varying vec3 vWorldTanEarth;
         varying vec3 vWorldBitanEarth;
         varying vec3 vLocalDirEarth;
+        varying vec3 vLocalSunDir;
         varying vec2 vEarthUv;
         `
       )
@@ -92,12 +94,15 @@ export function createEarthSurfaceMaterial(textures, sunDirUniform, highlightUni
         #include <worldpos_vertex>
         vec4 eWorldPos = modelMatrix * vec4(transformed, 1.0);
         vWorldPosEarth = eWorldPos.xyz;
-        vWorldNormEarth = normalize(mat3(modelMatrix) * objectNormal);
+        mat3 mEarth = mat3(modelMatrix);
+        vWorldNormEarth = normalize(mEarth * objectNormal);
         vLocalDirEarth = normalize(position);
+        vec3 sUnV = normalize(uSunDir);
+        vLocalSunDir = normalize(vec3(dot(mEarth[0], sUnV), dot(mEarth[1], sUnV), dot(mEarth[2], sUnV)));
         vec3 localTan = length(transformed.xz) > 0.001
           ? normalize(vec3(transformed.z, 0.0, -transformed.x))
           : vec3(1.0, 0.0, 0.0);
-        vWorldTanEarth = normalize(mat3(modelMatrix) * localTan);
+        vWorldTanEarth = normalize(mEarth * localTan);
         vWorldBitanEarth = normalize(cross(vWorldNormEarth, vWorldTanEarth));
         vEarthUv = uv;
         `
@@ -126,6 +131,7 @@ export function createEarthSurfaceMaterial(textures, sunDirUniform, highlightUni
         varying vec3 vWorldTanEarth;
         varying vec3 vWorldBitanEarth;
         varying vec3 vLocalDirEarth;
+        varying vec3 vLocalSunDir;
         varying vec2 vEarthUv;
         `
       )
@@ -160,13 +166,14 @@ export function createEarthSurfaceMaterial(textures, sunDirUniform, highlightUni
           diffuseColor.rgb *= (1.0 - 0.38 * cloudShadowAtten);
         }
 
-        // Procedural Rotating Asteroid Impact Scars, Ejecta Blankets & Crustal Melt
+        // Procedural Rotating Asteroid Impact Craters (with 3D Directional Bowl Shading), Steam Rings & Crustal Melt
         float impCharMask = 0.0;
         vec3 impMagmaGlow = vec3(0.0);
         if (uImpactCount > 0 || uGlobalMelt > 0.001) {
           vec3 lDir = normalize(vLocalDirEarth);
-          float nDetail = fbm3(lDir * 24.0);
-          float nFine = snoise(lDir * 64.0);
+          vec3 sunLocal = normalize(vLocalSunDir);
+          float nDetail = fbm3(lDir * 28.0);
+          float nFine = snoise(lDir * 72.0);
 
           for (int i = 0; i < 24; i++) {
             if (i >= uImpactCount) break;
@@ -176,13 +183,16 @@ export function createEarthSurfaceMaterial(textures, sunDirUniform, highlightUni
             if (rad <= 0.0001) continue;
 
             float cosAng = clamp(dot(lDir, imp.xyz), -1.0, 1.0);
-            // Quick angular cull for performance
-            float maxCos = cos(min(3.14, rad * 3.0));
+            float maxCos = cos(min(3.14, rad * 3.2));
             if (cosAng < maxCos) continue;
 
             float ang = acos(cosAng);
-            float roughEdge = rad * (0.86 + 0.24 * nDetail + 0.08 * nFine);
+            float roughEdge = rad * (0.88 + 0.20 * nDetail + 0.07 * nFine);
             float normDist = ang / max(0.0005, roughEdge);
+
+            vec3 radDelta = lDir - imp.xyz;
+            vec3 slopeDir = length(radDelta) > 0.0002 ? normalize(radDelta) : vec3(0.0, 1.0, 0.0);
+            float sunSide = dot(slopeDir, sunLocal);
 
             float age = meta.x;
             float heatPower = meta.y;
@@ -190,41 +200,54 @@ export function createEarthSurfaceMaterial(textures, sunDirUniform, highlightUni
             float isAirburst = meta.w;
 
             // Cooling curve: massive craters remain molten much longer
-            float coolRate = mix(0.055, 0.004, clamp(rad * 4.5, 0.0, 1.0));
+            float coolRate = mix(0.052, 0.0038, clamp(rad * 4.5, 0.0, 1.0));
             float heat = heatPower * exp(-age * coolRate);
 
             if (isAirburst > 0.5) {
-              // Atmospheric airburst: scorched blast circle + quick cooling flash
-              float scorch = smoothstep(1.35, 0.15, normDist) * 0.52;
-              diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.11, 0.09, 0.08), scorch * (1.0 - isOcean * 0.7));
-              float airGlow = smoothstep(1.15, 0.0, normDist) * heat * exp(-age * 0.28);
-              impMagmaGlow += vec3(1.0, 0.62, 0.25) * airGlow * 2.2;
+              float scorch = smoothstep(1.38, 0.14, normDist) * 0.56;
+              float shockWaveTint = exp(-pow((normDist - 1.1) / 0.25, 2.0)) * 0.25 * exp(-age * 0.14);
+              diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.09, 0.075, 0.07), scorch * (1.0 - isOcean * 0.65));
+              diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.75, 0.88, 0.98), shockWaveTint);
+              float airGlow = smoothstep(1.12, 0.0, normDist) * heat * exp(-age * 0.26);
+              impMagmaGlow += mix(vec3(1.0, 0.52, 0.16), vec3(0.72, 0.90, 1.0), 0.25) * airGlow * 2.4;
               impCharMask = max(impCharMask, scorch);
             } else {
-              // Surface crater: molten central pit + raised rim + radial ejecta blanket
-              float insidePit = smoothstep(1.04, 0.68, normDist);
-              float rimBand = exp(-pow((normDist - 0.96) / 0.16, 2.0));
-              float ejectaRay = smoothstep(2.55, 0.95, normDist) * smoothstep(-0.15, 0.55, fbm3(lDir * 38.0 + imp.xyz * 9.0));
+              float insidePit = smoothstep(1.02, 0.66, normDist);
+              float rimBand = exp(-pow((normDist - 0.97) / 0.14, 2.0));
+              float ejectaStreaks = abs(snoise(slopeDir * 14.0 + imp.xyz * 7.0));
+              float ejectaRay = smoothstep(2.75, 0.92, normDist) * smoothstep(0.18, 0.72, ejectaStreaks) * (0.6 + 0.4 * nDetail);
 
-              vec3 basaltCol = vec3(0.055, 0.048, 0.045);
-              vec3 rimCol = mix(vec3(0.26, 0.22, 0.18), vec3(0.75, 0.86, 0.92), isOcean * exp(-age * 0.08));
-              vec3 ejectaCol = mix(vec3(0.22, 0.18, 0.15), vec3(0.45, 0.58, 0.66), isOcean * 0.65);
+              // Directional 3D Bowl Shadowing: inner cliff shadow facing sun + sunlit opposite terrace wall
+              float innerBowlShade = mix(0.36, 1.44, smoothstep(-0.75, 0.75, -sunSide));
+              float outerRimShade = mix(0.68, 1.38, smoothstep(-0.75, 0.75, sunSide));
 
-              diffuseColor.rgb = mix(diffuseColor.rgb, ejectaCol, ejectaRay * 0.42);
-              diffuseColor.rgb = mix(diffuseColor.rgb, rimCol, rimBand * 0.62);
-              diffuseColor.rgb = mix(diffuseColor.rgb, basaltCol, insidePit * 0.92);
+              vec3 basaltCol = vec3(0.055, 0.048, 0.045) * innerBowlShade;
+              vec3 rimCol = mix(vec3(0.30, 0.24, 0.19) * outerRimShade, vec3(0.72, 0.88, 0.96), isOcean * exp(-age * 0.07));
+              vec3 ejectaCol = mix(vec3(0.24, 0.19, 0.15) * (0.85 + 0.25 * nFine), vec3(0.45, 0.66, 0.78), isOcean * 0.68);
+
+              diffuseColor.rgb = mix(diffuseColor.rgb, ejectaCol, clamp(ejectaRay * 0.52, 0.0, 0.8));
+              diffuseColor.rgb = mix(diffuseColor.rgb, rimCol, clamp(rimBand * 0.72, 0.0, 0.88));
+              diffuseColor.rgb = mix(diffuseColor.rgb, basaltCol, insidePit * 0.94);
+
+              // Hydrothermal boiling ocean vapor halo around oceanic impacts
+              if (isOcean > 0.5) {
+                float steamRing = exp(-pow((normDist - (1.05 + min(1.2, age * 0.08))) / 0.32, 2.0));
+                float steamTex = clamp(fbm3(lDir * 36.0 + vec3(uImpactTime * 0.08)) * 0.5 + 0.6, 0.0, 1.0);
+                float steamAlpha = steamRing * steamTex * exp(-age * 0.09) * 0.65;
+                diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.84, 0.94, 1.0), steamAlpha);
+              }
 
               // Incandescent molten pool + glowing crustal fracture veins
-              float crackPattern = smoothstep(0.18, 0.62, abs(fbm3(lDir * 44.0 + vec3(uImpactTime * 0.04))));
-              float coreHeat = smoothstep(0.95, 0.08, normDist) * heat;
-              float veinHeat = smoothstep(1.38, 0.35, normDist) * (1.0 - crackPattern) * heat * 0.85;
-              float rimHeat = rimBand * heat * 0.48;
-              float totalH = clamp(coreHeat + veinHeat + rimHeat, 0.0, 2.6);
+              float crackPattern = smoothstep(0.16, 0.58, abs(fbm3(lDir * 46.0 + vec3(uImpactTime * 0.04))));
+              float coreHeat = smoothstep(0.95, 0.06, normDist) * heat;
+              float veinHeat = smoothstep(1.45, 0.32, normDist) * (1.0 - crackPattern) * heat * 0.92;
+              float rimHeat = rimBand * heat * 0.54;
+              float totalH = clamp(coreHeat + veinHeat + rimHeat, 0.0, 2.8);
 
-              vec3 lavaCol = mix(vec3(0.95, 0.14, 0.02), vec3(1.0, 0.62, 0.12), clamp(totalH * 0.72, 0.0, 1.0));
-              lavaCol = mix(lavaCol, vec3(1.0, 0.97, 0.84), smoothstep(0.95, 2.1, totalH));
-              impMagmaGlow += lavaCol * totalH * 2.1;
-              impCharMask = max(impCharMask, clamp(insidePit + rimBand * 0.6 + ejectaRay * 0.35, 0.0, 1.0));
+              vec3 lavaCol = mix(vec3(0.96, 0.15, 0.02), vec3(1.0, 0.66, 0.14), clamp(totalH * 0.72, 0.0, 1.0));
+              lavaCol = mix(lavaCol, vec3(1.0, 0.98, 0.86), smoothstep(0.9, 2.15, totalH));
+              impMagmaGlow += lavaCol * totalH * 2.25;
+              impCharMask = max(impCharMask, clamp(insidePit + rimBand * 0.65 + ejectaRay * 0.4, 0.0, 1.0));
             }
           }
 

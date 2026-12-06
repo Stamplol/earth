@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>โลก 3 มิติ โครงสร้างทางธรณีวิทยา และระบบสุริยะ | 3D Earth &amp; Solar System</title>
   <meta name="description" content="เว็บแอปพลิเคชันจำลองโลก 3 มิติแบบโต้ตอบได้ พร้อมผ่าตัดโครงสร้างภายในทางธรณีวิทยาและคำอธิบายภาษาไทย" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='28' fill='%230c4a6e'/%3E%3Cpath d='M18 22c6-5 15-4 18 2s-3 10 4 14 11-1 14-5a28 28 0 0 1-36 16c-5-8-5-20 0-27z' fill='%2322c55e' opacity='.85'/%3E%3C/svg%3E" />
 
   <!-- Google Fonts for crisp Thai typography with clean system fallbacks -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -272,192 +273,234 @@
   <div id="impact-unlock-toast" role="status" aria-live="polite"></div>
 
   <div id="impact-top-bar" role="toolbar" aria-label="แผงควบคุมการจำลองดาวเคราะห์น้อยพุ่งชนโลก">
-    <div class="imp-top-group" role="group" aria-label="อัตราเร่งเวลา">
+    <div class="imp-top-group imp-time-group" role="group" aria-label="อัตราเร่งเวลา">
       <button class="imp-btn imp-time-btn" data-scale="0" type="button" title="หยุดเวลาชั่วคราว">⏸</button>
-      <button class="imp-btn imp-time-btn" data-scale="0.05" type="button" title="สโลว์โมชัน 0.05x">0.05×</button>
-      <button class="imp-btn imp-time-btn" data-scale="0.25" type="button" title="สโลว์ 0.25x">0.25×</button>
-      <button class="imp-btn imp-time-btn active" data-scale="1" type="button" title="ความเร็วมาตรฐาน 1x (3 นาที/วิ)">1×</button>
-      <button class="imp-btn imp-time-btn" data-scale="5" type="button" title="เร่งเวลา 5x">5×</button>
-      <button class="imp-btn imp-time-btn" data-scale="25" type="button" title="เร่งเวลาวงโคจร 25x">25×</button>
+      <button class="imp-btn imp-time-btn" data-scale="0.05" type="button" title="สโลว์โมชัน 0.05×">0.05×</button>
+      <button class="imp-btn imp-time-btn" data-scale="0.25" type="button" title="สโลว์ 0.25×">0.25×</button>
+      <button class="imp-btn imp-time-btn active" data-scale="1" type="button" title="ความเร็วมาตรฐาน 1×">1×</button>
+      <button class="imp-btn imp-time-btn" data-scale="5" type="button" title="เร่งเวลา 5×">5×</button>
+      <button class="imp-btn imp-time-btn" data-scale="25" type="button" title="เร่งวงโคจร 25×">25×</button>
     </div>
 
     <div class="imp-top-sep" aria-hidden="true"></div>
 
-    <div class="imp-top-group">
-      <button id="imp-btn-fire" class="imp-btn fire" type="button" title="ยิงดาวเคราะห์น้อยใส่โลกทันที">🔥 ยิงเลย</button>
+    <div class="imp-top-group imp-action-group">
+      <button id="imp-btn-fire" class="imp-btn fire" type="button" title="ยิงดาวเคราะห์น้อยใส่จุดศูนย์กลางทันที">🔥 ยิงเป้าหมาย</button>
       <button id="imp-btn-swarm" class="imp-btn swarm" type="button" title="ปล่อยฝูงดาวเคราะห์น้อย">☄️ ฝนดาวตก</button>
-      <button id="imp-btn-spin" class="imp-btn active" type="button" title="เปิด/ปิดการหมุนของโลก">🌐 หมุนโลก</button>
+      <button id="imp-btn-follow" class="imp-btn" type="button" title="สลับกล้องติดตามวัตถุขณะพุ่งชน">🎥 ตามเป้า</button>
+      <button id="imp-btn-spin" class="imp-btn active" type="button" title="เปิด/ปิดการหมุนของโลก">🌐 หมุน</button>
       <button id="imp-btn-clouds" class="imp-btn active" type="button" title="เปิด/ปิดชั้นเมฆ">☁️ เมฆ</button>
-      <button id="imp-btn-reset" class="imp-btn danger-outline" type="button" title="ล้างหลุมอุกกาบาตและฟื้นฟูโลก">🧹 ฟื้นฟูโลก</button>
+      <button id="imp-btn-reset" class="imp-btn danger-outline" type="button" title="ล้างหลุมอุกกาบาตและฟื้นฟูโลก">↺ ฟื้นฟู</button>
     </div>
 
     <div class="imp-top-sep" aria-hidden="true"></div>
 
-    <div class="imp-top-group">
-      <button id="imp-btn-mob-lab" class="imp-btn imp-mobile-only" type="button">⚙️ ปรับแต่ง</button>
-      <button id="imp-btn-mob-tel" class="imp-btn imp-mobile-only" type="button">📊 ฟิสิกส์</button>
-      <button id="imp-btn-exit" class="imp-btn" type="button" title="ออกจากโหมดลับ (Esc)">✕ ออก</button>
+    <div class="imp-top-group imp-window-group">
+      <button id="imp-btn-mob-lab" class="imp-btn imp-mobile-only" type="button">⚙️ อาวุธ</button>
+      <button id="imp-btn-mob-tel" class="imp-btn imp-mobile-only" type="button">📡 สถานะ</button>
+      <button id="imp-btn-exit" class="imp-btn imp-exit-btn" type="button" title="ออกจากโหมดลับ (Esc)">✕ ออก</button>
     </div>
   </div>
 
-  <!-- Left Panel: Asteroid Customizer & Physics Engine Controls -->
+  <!-- Desktop Panel Reopen Pills (shown when panel collapsed) -->
+  <button id="imp-reopen-lab" class="imp-reopen-pill left" type="button" title="เปิดแผงปรับแต่ง">⚙️ ปรับแต่ง ›</button>
+  <button id="imp-reopen-tel" class="imp-reopen-pill right" type="button" title="เปิดแผงฟิสิกส์">‹ 📡 สถานะโลก</button>
+
+  <!-- Left Panel: Sleek Tabbed Asteroid Customizer & Physics Engine -->
   <aside id="impact-lab-panel" aria-label="ปรับแต่งดาวเคราะห์น้อยและฟิสิกส์">
     <div class="imp-panel-head">
-      <div>
+      <div class="imp-head-title-wrap">
         <div class="imp-panel-kicker">PROJECT IMPACTOR // RK4 PHYSICS</div>
-        <div class="imp-panel-title">เครื่องยิงดาวเคราะห์น้อย (Customizer)</div>
+        <div class="imp-panel-title">ศูนย์ควบคุมการยิงวัตถุอวกาศ</div>
       </div>
       <div class="imp-panel-actions">
         <span id="imp-active-count" class="imp-badge air">0 IN FLIGHT</span>
+        <button id="imp-btn-collapse-lab" class="imp-btn imp-icon-btn imp-desktop-only" type="button" title="ซ่อนแผงด้านซ้าย">‹</button>
         <button id="imp-btn-close-lab" class="imp-btn imp-mob-close imp-mobile-only" type="button" aria-label="ปิดหน้าต่างปรับแต่ง">✕</button>
       </div>
     </div>
 
+    <div class="imp-lab-tabs" id="imp-lab-tabs" role="tablist">
+      <button class="imp-tab-btn active" data-tab="presets" type="button" role="tab">🎯 พรีเซ็ต</button>
+      <button class="imp-tab-btn" data-tab="params" type="button" role="tab">🎛️ ปรับแต่ง</button>
+      <button class="imp-tab-btn" data-tab="physics" type="button" role="tab">⚛️ ฟิสิกส์</button>
+    </div>
+
     <div class="imp-panel-body">
-      <div class="imp-section">
-        <div class="imp-sec-label"><span>พรีเซ็ตเหตุการณ์จริง &amp; ไซไฟ (Presets)</span></div>
-        <div class="imp-preset-grid" id="imp-preset-grid">
-          <button class="imp-preset-btn" data-preset="chelyabinsk" type="button"><strong>Chelyabinsk (2013)</strong><span>20 ม. · 19 กม./วิ · แตกกลางอากาศ</span></button>
-          <button class="imp-preset-btn" data-preset="tunguska" type="button"><strong>Tunguska (1908)</strong><span>65 ม. · 27 กม./วิ · Airburst</span></button>
-          <button class="imp-preset-btn" data-preset="barringer" type="button"><strong>Meteor Crater</strong><span>50 ม. เหล็ก · 12.8 กม./วิ</span></button>
-          <button class="imp-preset-btn" data-preset="apophis" type="button"><strong>Apophis (99942)</strong><span>370 ม. หิน · 12.6 กม./วิ</span></button>
-          <button class="imp-preset-btn active" data-preset="chicxulub" type="button"><strong>Chicxulub (ล้างไดโนเสาร์)</strong><span>11 กม. · 20 กม./วิ · 100M Mt</span></button>
-          <button class="imp-preset-btn" data-preset="vesta" type="button"><strong>Vesta Planet-Killer</strong><span>525 กม. · 22 กม./วิ · หลอมเปลือก</span></button>
-          <button class="imp-preset-btn" data-preset="theia" type="button"><strong>Theia (กำเนิดดวงจันทร์)</strong><span>6,100 กม. · 10 กม./วิ · 45°</span></button>
-          <button class="imp-preset-btn" data-preset="tungsten" type="button"><strong>Rods from God</strong><span>6 ม. ทังสเตน · 11 กม./วิ · 85°</span></button>
-          <button class="imp-preset-btn" data-preset="relativistic" type="button"><strong>Relativistic 0.17c</strong><span>10 ม. เหล็ก · 50,000 กม./วิ</span></button>
-          <button class="imp-preset-btn" data-preset="roche" type="button"><strong>Roche Tidal Comet</strong><span>18 กม. น้ำแข็ง · 9 กม./วิ · 12°</span></button>
+      <!-- Tab 1: Presets & Launch Mode -->
+      <div class="imp-tab-pane active" data-pane="presets">
+        <div class="imp-section">
+          <div class="imp-sec-label"><span>โหมดการปล่อยวัตถุ</span></div>
+          <div class="imp-seg-row" id="imp-mode-row">
+            <button class="imp-seg-btn active" data-lmode="aim" type="button">🎯 คลิกเล็ง</button>
+            <button class="imp-seg-btn" data-lmode="slingshot" type="button">🛸 วงโคจร</button>
+            <button class="imp-seg-btn" data-lmode="barrage" type="button">☄️ ระดมยิง</button>
+          </div>
+        </div>
+
+        <div class="imp-section">
+          <div class="imp-sec-label"><span>คลังเหตุการณ์จำลอง &amp; ไซไฟ</span><span class="imp-sec-sub">10 Scenarios</span></div>
+          <div class="imp-preset-grid" id="imp-preset-grid">
+            <button class="imp-preset-btn" data-preset="chelyabinsk" data-tier="low" type="button"><strong>Chelyabinsk (2013)</strong><span>20 m · 19 km/s · แตกกลางอากาศ</span></button>
+            <button class="imp-preset-btn" data-preset="tunguska" data-tier="low" type="button"><strong>Tunguska (1908)</strong><span>65 m · 27 km/s · Airburst</span></button>
+            <button class="imp-preset-btn" data-preset="barringer" data-tier="low" type="button"><strong>Meteor Crater</strong><span>50 m เหล็ก · 12.8 km/s</span></button>
+            <button class="imp-preset-btn" data-preset="apophis" data-tier="mid" type="button"><strong>Apophis (99942)</strong><span>370 m หิน · 12.6 km/s</span></button>
+            <button class="imp-preset-btn active" data-preset="chicxulub" data-tier="high" type="button"><strong>Chicxulub (66 Ma)</strong><span>11 km · 20 km/s · ล้างเผ่าพันธุ์</span></button>
+            <button class="imp-preset-btn" data-preset="vesta" data-tier="extreme" type="button"><strong>Vesta Planet-Killer</strong><span>525 km · 22 km/s · หลอมเปลือกโลก</span></button>
+            <button class="imp-preset-btn" data-preset="theia" data-tier="extreme" type="button"><strong>Theia (กำเนิดดวงจันทร์)</strong><span>6,100 km · 10.2 km/s · 45°</span></button>
+            <button class="imp-preset-btn" data-preset="tungsten" data-tier="mid" type="button"><strong>Rods from God</strong><span>6 m ทังสเตน · 11.2 km/s · 85°</span></button>
+            <button class="imp-preset-btn" data-preset="relativistic" data-tier="scifi" type="button"><strong>Relativistic 0.17c</strong><span>10 m เหล็ก · 50,000 km/s</span></button>
+            <button class="imp-preset-btn" data-preset="roche" data-tier="scifi" type="button"><strong>Roche Tidal Comet</strong><span>18 km น้ำแข็ง · 9 km/s · 12°</span></button>
+          </div>
         </div>
       </div>
 
-      <div class="imp-section">
-        <div class="imp-sec-label"><span>โหมดการยิง (Launch Mode)</span></div>
-        <div class="imp-seg-row" id="imp-mode-row">
-          <button class="imp-seg-btn active" data-lmode="aim" type="button">🎯 คลิกยิงเป้า</button>
-          <button class="imp-seg-btn" data-lmode="slingshot" type="button">🛸 ยิงวงโคจร</button>
-          <button class="imp-seg-btn" data-lmode="barrage" type="button">☄️ ฝนอุกกาบาต</button>
+      <!-- Tab 2: Detailed Parameter Sliders -->
+      <div class="imp-tab-pane" data-pane="params">
+        <div class="imp-section">
+          <div class="imp-sec-label"><span>สเปกดาวเคราะห์น้อย</span><span id="imp-mass-preview" class="imp-mass-chip"></span></div>
+
+          <div class="imp-slider-card">
+            <div class="imp-slider-head"><span>เส้นผ่านศูนย์กลาง (Diameter)</span><span class="imp-slider-val" id="imp-val-diam">11.0 km</span></div>
+            <input id="imp-sl-diam" class="imp-range" type="range" min="0" max="1000" value="593" />
+          </div>
+
+          <div class="imp-slider-card">
+            <div class="imp-slider-head"><span>ความเร็วเริ่มต้น (Velocity)</span><span class="imp-slider-val" id="imp-val-vel">20.0 km/s</span></div>
+            <input id="imp-sl-vel" class="imp-range" type="range" min="0" max="1000" value="260" />
+          </div>
+
+          <div class="imp-slider-card">
+            <div class="imp-slider-head"><span>องค์ประกอบวัสดุ (Material)</span></div>
+            <select id="imp-sel-comp" class="imp-select">
+              <option value="ice">ดาวหางน้ำแข็ง (Ice / Comet · 900 kg/m³)</option>
+              <option value="rubble">กองหินหลวม (Porous Rubble · 1,500 kg/m³)</option>
+              <option value="carbon" selected>คาร์บอนาเชียส C-Type (2,200 kg/m³)</option>
+              <option value="stony">หินซิลิเกต S-Type Chondrite (3,300 kg/m³)</option>
+              <option value="iron">เหล็ก-นิกเกิล M-Type (7,870 kg/m³)</option>
+              <option value="tungsten">ทังสเตนบริสุทธิ์ (Tungsten · 19,300 kg/m³)</option>
+              <option value="custom">กำหนดเอง (Custom Density &amp; Strength)</option>
+            </select>
+          </div>
+
+          <div class="imp-slider-card">
+            <div class="imp-slider-head"><span>ความหนาแน่น (Density ρ)</span><span class="imp-slider-val" id="imp-val-dens">2,200 kg/m³</span></div>
+            <input id="imp-sl-dens" class="imp-range" type="range" min="0" max="1000" value="434" />
+          </div>
+
+          <div class="imp-slider-card">
+            <div class="imp-slider-head"><span>กำลังต้านแรงเฉือน (Yield)</span><span class="imp-slider-val" id="imp-val-yield">2.0 MPa</span></div>
+            <input id="imp-sl-yield" class="imp-range" type="range" min="0" max="1000" value="302" />
+          </div>
+
+          <div class="imp-slider-card">
+            <div class="imp-slider-head"><span>มุมพุ่งชน (Entry Angle θ)</span><span class="imp-slider-val" id="imp-val-angle">60°</span></div>
+            <input id="imp-sl-angle" class="imp-range" type="range" min="5" max="90" value="60" />
+          </div>
+
+          <div class="imp-slider-card">
+            <div class="imp-slider-head"><span>ระยะปล่อยตัว (Launch Dist)</span><span class="imp-slider-val" id="imp-val-dist">3.6 R⊕</span></div>
+            <input id="imp-sl-dist" class="imp-range" type="range" min="16" max="110" value="36" />
+          </div>
+
+          <div class="imp-slider-card">
+            <div class="imp-slider-head"><span>จำนวนฝนอุกกาบาต (Swarm)</span><span class="imp-slider-val" id="imp-val-swarm">8 ลูก</span></div>
+            <input id="imp-sl-swarm" class="imp-range" type="range" min="3" max="24" value="8" />
+          </div>
         </div>
       </div>
 
-      <div class="imp-section">
-        <div class="imp-sec-label"><span>พารามิเตอร์ดาวเคราะห์น้อย (Parameters)</span><span id="imp-mass-preview"></span></div>
-
-        <div class="imp-slider-row">
-          <div class="imp-slider-head"><span>เส้นผ่านศูนย์กลาง (Diameter)</span><span class="imp-slider-val" id="imp-val-diam">11.0 km</span></div>
-          <input id="imp-sl-diam" class="imp-range" type="range" min="0" max="1000" value="593" />
-        </div>
-
-        <div class="imp-slider-row">
-          <div class="imp-slider-head"><span>ความเร็วเริ่มต้น (Velocity)</span><span class="imp-slider-val" id="imp-val-vel">20.0 km/s</span></div>
-          <input id="imp-sl-vel" class="imp-range" type="range" min="0" max="1000" value="260" />
-        </div>
-
-        <div class="imp-slider-row">
-          <div class="imp-slider-head"><span>องค์ประกอบวัสดุ (Composition)</span></div>
-          <select id="imp-sel-comp" class="imp-select">
-            <option value="ice">ดาวหางน้ำแข็ง (Ice / Comet · 900 kg/m³)</option>
-            <option value="rubble">กองหินหลวม (Porous Rubble · 1,500 kg/m³)</option>
-            <option value="carbon" selected>คาร์บอนาเชียส C-Type (2,200 kg/m³)</option>
-            <option value="stony">หินซิลิเกต S-Type Chondrite (3,300 kg/m³)</option>
-            <option value="iron">เหล็ก-นิกเกิล M-Type (7,870 kg/m³)</option>
-            <option value="tungsten">ทังสเตนบริสุทธิ์ (Tungsten · 19,300 kg/m³)</option>
-            <option value="custom">กำหนดเอง (Custom Density &amp; Strength)</option>
-          </select>
-        </div>
-
-        <div class="imp-slider-row">
-          <div class="imp-slider-head"><span>ความหนาแน่น (Density ρ)</span><span class="imp-slider-val" id="imp-val-dens">2,200 kg/m³</span></div>
-          <input id="imp-sl-dens" class="imp-range" type="range" min="0" max="1000" value="434" />
-        </div>
-
-        <div class="imp-slider-row">
-          <div class="imp-slider-head"><span>กำลังต้านแรงเฉือน (Yield Strength)</span><span class="imp-slider-val" id="imp-val-yield">2.0 MPa</span></div>
-          <input id="imp-sl-yield" class="imp-range" type="range" min="0" max="1000" value="302" />
-        </div>
-
-        <div class="imp-slider-row">
-          <div class="imp-slider-head"><span>มุมพุ่งชน (Entry Angle θ)</span><span class="imp-slider-val" id="imp-val-angle">60°</span></div>
-          <input id="imp-sl-angle" class="imp-range" type="range" min="5" max="90" value="60" />
-        </div>
-
-        <div class="imp-slider-row">
-          <div class="imp-slider-head"><span>ระยะปล่อยตัว (Launch Distance)</span><span class="imp-slider-val" id="imp-val-dist">3.6 R⊕</span></div>
-          <input id="imp-sl-dist" class="imp-range" type="range" min="16" max="110" value="36" />
-        </div>
-
-        <div class="imp-slider-row">
-          <div class="imp-slider-head"><span>จำนวนฝนอุกกาบาต (Swarm Count)</span><span class="imp-slider-val" id="imp-val-swarm">8 ลูก</span></div>
-          <input id="imp-sl-swarm" class="imp-range" type="range" min="3" max="24" value="8" />
-        </div>
-      </div>
-
-      <div class="imp-section">
-        <div class="imp-sec-label"><span>แบบจำลองฟิสิกส์จริง (Physics Engine)</span></div>
-        <div class="imp-toggle-grid">
-          <label class="imp-toggle"><input id="imp-chk-grav" type="checkbox" checked /> แรงโน้มถ่วง RK4+J2</label>
-          <label class="imp-toggle"><input id="imp-chk-atmo" type="checkbox" checked /> บรรยากาศ &amp; Airburst</label>
-          <label class="imp-toggle"><input id="imp-chk-roche" type="checkbox" checked /> แรงไทดัล Roche</label>
-          <label class="imp-toggle"><input id="imp-chk-moon" type="checkbox" checked /> แรงดึงดูดดวงจันทร์</label>
-          <label class="imp-toggle"><input id="imp-chk-prev" type="checkbox" checked /> เส้นวิถีคาดการณ์</label>
-          <label class="imp-toggle"><input id="imp-chk-sfx" type="checkbox" checked /> เสียง &amp; แรงสั่น</label>
+      <!-- Tab 3: Real-Time Physics Simulation Switches -->
+      <div class="imp-tab-pane" data-pane="physics">
+        <div class="imp-section">
+          <div class="imp-sec-label"><span>ระบบจำลองฟิสิกส์ (Simulation Kernel)</span></div>
+          <div class="imp-switch-list">
+            <label class="imp-switch-row">
+              <div class="imp-switch-text"><strong>แรงโน้มถ่วง RK4 + J2</strong><span>คำนวณความโน้มถ่วงความแม่นยำสูง</span></div>
+              <span class="imp-switch"><input id="imp-chk-grav" type="checkbox" checked /><i></i></span>
+            </label>
+            <label class="imp-switch-row">
+              <div class="imp-switch-text"><strong>ชั้นบรรยากาศ &amp; Airburst</strong><span>แรงต้าน เสียดสีเผาไหม้ &amp; แตกกลางอากาศ</span></div>
+              <span class="imp-switch"><input id="imp-chk-atmo" type="checkbox" checked /><i></i></span>
+            </label>
+            <label class="imp-switch-row">
+              <div class="imp-switch-text"><strong>ขีดจำกัดไทดัล (Roche Limit)</strong><span>แรงดึงดูดฉีกวัตถุที่แรงเฉือนต่ำ</span></div>
+              <span class="imp-switch"><input id="imp-chk-roche" type="checkbox" checked /><i></i></span>
+            </label>
+            <label class="imp-switch-row">
+              <div class="imp-switch-text"><strong>แรงรบกวนดวงจันทร์</strong><span>อิทธิพลความโน้มถ่วง N-body จากดวงจันทร์</span></div>
+              <span class="imp-switch"><input id="imp-chk-moon" type="checkbox" checked /><i></i></span>
+            </label>
+            <label class="imp-switch-row">
+              <div class="imp-switch-text"><strong>เส้นวิถีคาดการณ์ (Trajectory)</strong><span>แสดงเส้นโค้ง RK4 และวงแหวนรัศมีหลุม</span></div>
+              <span class="imp-switch"><input id="imp-chk-prev" type="checkbox" checked /><i></i></span>
+            </label>
+            <label class="imp-switch-row">
+              <div class="imp-switch-text"><strong>เสียง &amp; แรงสั่นสะเทือน</strong><span>ซาวด์สังเคราะห์และแรงสั่นกล้อง WebGL</span></div>
+              <span class="imp-switch"><input id="imp-chk-sfx" type="checkbox" checked /><i></i></span>
+            </label>
+          </div>
         </div>
       </div>
     </div>
   </aside>
 
-  <!-- Right Panel: Real-Time Planetary Vitals & Collins-Melosh Impact Telemetry -->
+  <!-- Right Panel: Sleek Planetary Vitals & Collins-Melosh Telemetry -->
   <aside id="impact-telemetry-panel" aria-label="ข้อมูลฟิสิกส์การชนและสถานะโลก">
     <div class="imp-panel-head">
-      <div>
+      <div class="imp-head-title-wrap">
         <div class="imp-panel-kicker" style="color:#38bdf8;">COLLINS-MELOSH-MARCUS (2005)</div>
         <div class="imp-panel-title">ผลลัพธ์ทางฟิสิกส์ &amp; สถานะโลก</div>
       </div>
       <div class="imp-panel-actions">
         <span id="imp-earth-status-badge" class="imp-badge ok">HABITABLE</span>
+        <button id="imp-btn-collapse-tel" class="imp-btn imp-icon-btn imp-desktop-only" type="button" title="ซ่อนแผงด้านขวา">›</button>
         <button id="imp-btn-close-tel" class="imp-btn imp-mob-close imp-mobile-only" type="button" aria-label="ปิดหน้าต่างฟิสิกส์">✕</button>
       </div>
     </div>
 
     <div class="imp-panel-body">
       <div class="imp-section">
-        <div class="imp-sec-label"><span>ความสมบูรณ์ของชีวมณฑล (Biosphere)</span><span id="imp-bio-pct">100.0%</span></div>
+        <div class="imp-sec-label"><span>ความสมบูรณ์ของชีวมณฑล</span><span id="imp-bio-pct" class="imp-bio-num">100.0%</span></div>
         <div class="imp-vital-bar"><div id="imp-bio-fill" class="imp-vital-fill"></div></div>
         <div class="imp-kv-grid">
-          <div class="imp-kv"><div class="imp-kv-k">อุณหภูมิเฉลี่ยโลก (ΔT)</div><div class="imp-kv-v" id="imp-earth-dt">+0.0 °C</div></div>
+          <div class="imp-kv"><div class="imp-kv-k">อุณหภูมิเฉลี่ย (ΔT)</div><div class="imp-kv-v" id="imp-earth-dt">+0.0 °C</div></div>
           <div class="imp-kv"><div class="imp-kv-k">การหลอมเหลวเปลือกโลก</div><div class="imp-kv-v" id="imp-earth-melt">0.0%</div></div>
-          <div class="imp-kv"><div class="imp-kv-k">พลังงานสะสม (Total Mt)</div><div class="imp-kv-v" id="imp-earth-energy">0 Mt</div></div>
+          <div class="imp-kv"><div class="imp-kv-k">พลังงานสะสม (Mt)</div><div class="imp-kv-v" id="imp-earth-energy">0 Mt</div></div>
           <div class="imp-kv"><div class="imp-kv-k">จำนวนชน · Earth Δv</div><div class="imp-kv-v" id="imp-earth-hits">0 · 0 m/s</div></div>
         </div>
       </div>
 
       <div class="imp-section">
-        <div class="imp-sec-label"><span>คาดการณ์ก่อนยิง (Live Aim Predictor)</span></div>
-        <div class="imp-kv-grid">
-          <div class="imp-kv"><div class="imp-kv-k">พิกัดเป้าหมาย (Lat/Lon)</div><div class="imp-kv-v" id="imp-pred-coord">เล็งที่โลกเพื่อดูพิกัด</div></div>
-          <div class="imp-kv"><div class="imp-kv-k">ภูมิประเทศ (ETOPO1/Moho)</div><div class="imp-kv-v" id="imp-pred-terrain">—</div></div>
-          <div class="imp-kv"><div class="imp-kv-k">พลังงานจลน์ (Relativistic)</div><div class="imp-kv-v" id="imp-pred-energy">—</div></div>
-          <div class="imp-kv"><div class="imp-kv-k">หลุมคาดการณ์ / Airburst</div><div class="imp-kv-v" id="imp-pred-crater">—</div></div>
-        </div>
-      </div>
-
-      <div class="imp-section">
-        <div class="imp-sec-label"><span>รายงานการชนล่าสุด (Latest Impact)</span><span id="imp-last-type" class="imp-badge air">STANDBY</span></div>
-        <div class="imp-report-card" id="imp-last-report">
-          <div style="font-size:0.71rem; color:var(--text-secondary); line-height:1.45;">
-            คลิกบนพื้นผิวโลกเพื่อยิงดาวเคราะห์น้อยตามแนววิถีโค้งแรงโน้มถ่วงจริง หรือกด <strong>🔥 ยิงเลย</strong> เพื่อเริ่มทดสอบ!
+        <div class="imp-sec-label"><span>ล็อกเป้าหมาย (Live Predictor)</span></div>
+        <div class="imp-aim-box">
+          <div class="imp-kv-grid">
+            <div class="imp-kv"><div class="imp-kv-k">พิกัด (Lat/Lon)</div><div class="imp-kv-v" id="imp-pred-coord">เล็งที่โลกเพื่อดูพิกัด</div></div>
+            <div class="imp-kv"><div class="imp-kv-k">ภูมิประเทศ / Moho</div><div class="imp-kv-v" id="imp-pred-terrain">—</div></div>
+            <div class="imp-kv"><div class="imp-kv-k">พลังงานจลน์</div><div class="imp-kv-v" id="imp-pred-energy">—</div></div>
+            <div class="imp-kv"><div class="imp-kv-k">หลุมคาดการณ์ / Airburst</div><div class="imp-kv-v" id="imp-pred-crater">—</div></div>
           </div>
         </div>
       </div>
 
       <div class="imp-section">
-        <div class="imp-sec-label"><span>บันทึกเหตุการณ์ (Impact Log)</span><span id="imp-log-count">0</span></div>
+        <div class="imp-sec-label"><span>รายงานการชนล่าสุด</span><span id="imp-last-type" class="imp-badge air">STANDBY</span></div>
+        <div class="imp-report-card" id="imp-last-report">
+          <div style="font-size:0.73rem; color:var(--text-secondary); line-height:1.5;">
+            คลิกบนพื้นผิวโลกเพื่อยิงดาวเคราะห์น้อยตามเส้นโค้ง RK4 หรือกด <strong>🔥 ยิงเป้าหมาย</strong> ด้านบน
+          </div>
+        </div>
+      </div>
+
+      <div class="imp-section">
+        <div class="imp-sec-label"><span>ไทม์ไลน์เหตุการณ์</span><span id="imp-log-count" class="imp-count-chip">0</span></div>
         <div class="imp-log-list" id="imp-log-list"></div>
       </div>
     </div>
   </aside>
 
   <div id="impact-hint-bar" aria-live="polite">
-    🎯 โหมดเล็งเป้า: เลื่อนเมาส์บนโลกเพื่อดูเส้นโค้ง RK4 • คลิกเพื่อยิงดาวเคราะห์น้อย • ลากเพื่อหมุนมุมกล้อง • Esc เพื่อออก
+    🎯 เลื่อนเมาส์บนโลกเพื่อดูเส้นโค้ง RK4 • คลิกเพื่อยิง • ลากเพื่อหมุนมุมกล้อง • Esc เพื่อออก
   </div>
 
 

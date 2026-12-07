@@ -296,22 +296,23 @@
     <div class="imp-top-sep" aria-hidden="true"></div>
 
     <div class="imp-top-group imp-window-group">
-      <button id="imp-btn-mob-lab" class="imp-btn imp-mobile-only" type="button">⚙️ อาวุธ</button>
+      <button id="imp-btn-mob-lab" class="imp-btn imp-mobile-only" type="button">⚔️ อาวุธ</button>
       <button id="imp-btn-mob-tel" class="imp-btn imp-mobile-only" type="button">📡 สถานะ</button>
+      <button id="imp-btn-settings" class="imp-btn" type="button" title="ตั้งค่ากราฟิก Low Poly เสียง และฟิสิกส์">⚙️ ตั้งค่า</button>
       <button id="imp-btn-exit" class="imp-btn imp-exit-btn" type="button" title="ออกจากโหมดลับ (Esc)">✕ ออก</button>
     </div>
   </div>
 
   <!-- Desktop Panel Reopen Pills (shown when panel collapsed) -->
-  <button id="imp-reopen-lab" class="imp-reopen-pill left" type="button" title="เปิดแผงปรับแต่ง">⚙️ ปรับแต่ง ›</button>
+  <button id="imp-reopen-lab" class="imp-reopen-pill left" type="button" title="เปิดแผงปรับแต่ง">⚔️ อาวุธ &amp; ตั้งค่า ›</button>
   <button id="imp-reopen-tel" class="imp-reopen-pill right" type="button" title="เปิดแผงฟิสิกส์">‹ 📡 สถานะโลก</button>
 
-  <!-- Left Panel: Sleek Tabbed Asteroid Customizer & Physics Engine -->
+  <!-- Left Panel: Sleek Tabbed Solar Smash Arsenal & Asteroid Customizer -->
   <aside id="impact-lab-panel" aria-label="ปรับแต่งดาวเคราะห์น้อยและฟิสิกส์">
     <div class="imp-panel-head">
       <div class="imp-head-title-wrap">
-        <div class="imp-panel-kicker">PROJECT IMPACTOR // RK4 PHYSICS</div>
-        <div class="imp-panel-title">ศูนย์ควบคุมการยิงวัตถุอวกาศ</div>
+        <div class="imp-panel-kicker">PROJECT IMPACTOR // SOLAR SMASH SUITE</div>
+        <div class="imp-panel-title">คลังอาวุธทำลายล้าง &amp; อวกาศ</div>
       </div>
       <div class="imp-panel-actions">
         <span id="imp-active-count" class="imp-badge air">0 IN FLIGHT</span>
@@ -321,15 +322,27 @@
     </div>
 
     <div class="imp-lab-tabs" id="imp-lab-tabs" role="tablist">
-      <button class="imp-tab-btn active" data-tab="presets" type="button" role="tab">🎯 พรีเซ็ต</button>
+      <button class="imp-tab-btn active" data-tab="presets" type="button" role="tab">⚔️ อาวุธ</button>
       <button class="imp-tab-btn" data-tab="params" type="button" role="tab">🎛️ ปรับแต่ง</button>
       <button class="imp-tab-btn" data-tab="physics" type="button" role="tab">⚛️ ฟิสิกส์</button>
     </div>
 
     <div class="imp-panel-body">
-      <!-- Tab 1: Presets & Launch Mode -->
+      <!-- Tab 1: Solar Smash Weapons + Asteroid Presets -->
       <div class="imp-tab-pane active" data-pane="presets">
         <div class="imp-section">
+          <div class="imp-sec-label"><span>คลังอาวุธทำลายล้าง (Weapons)</span><span id="imp-lp-pill" class="imp-sec-sub">HD Mode</span></div>
+          <div class="imp-weapon-grid" id="imp-weapon-grid">
+            <button class="imp-weapon-btn active" data-weapon="asteroid" type="button"><strong>☄️ อุกกาบาต</strong><span>ดาวเคราะห์น้อย RK4</span></button>
+            <button class="imp-weapon-btn" data-weapon="laser" type="button"><strong>🔦 พลาสมาเลเซอร์</strong><span>กรีดเปลือกโลกเป็นแนว</span></button>
+            <button class="imp-weapon-btn" data-weapon="cryo" type="button"><strong>❄️ ลำแสงแช่แข็ง</strong><span>แช่แข็งทวีป &amp; มหาสมุทร</span></button>
+            <button class="imp-weapon-btn" data-weapon="missile" type="button"><strong>🚀 ขีปนาวุธ MIRV</strong><span>ฝูงหัวรบนิวเคลียร์นำวิถี</span></button>
+            <button class="imp-weapon-btn" data-weapon="solar" type="button"><strong>☀️ ลำแสงสุริยะ</strong><span>เผาชั้นบรรยากาศ &amp; หลอมหิน</span></button>
+            <button class="imp-weapon-btn" data-weapon="blackhole" type="button"><strong>🕳️ หลุมดำจิ๋ว</strong><span>แรงโน้มถ่วงฉีกทวีป</span></button>
+          </div>
+        </div>
+
+        <div class="imp-section" id="imp-asteroid-mode-sec">
           <div class="imp-sec-label"><span>โหมดการปล่อยวัตถุ</span></div>
           <div class="imp-seg-row" id="imp-mode-row">
             <button class="imp-seg-btn active" data-lmode="aim" type="button">🎯 คลิกเล็ง</button>
@@ -498,6 +511,177 @@
       </div>
     </div>
   </aside>
+
+  <!-- Destruction Mode Settings Command Center (Hidden unless in Secret Mode & opened) -->
+  <div id="impact-settings-backdrop" aria-hidden="true"></div>
+  <section id="impact-settings-modal" role="dialog" aria-modal="true" aria-labelledby="imp-settings-heading">
+    <div class="imp-panel-head">
+      <div class="imp-head-title-wrap">
+        <div class="imp-panel-kicker" style="color:#a78bfa;">SYSTEM CONFIGURATION // DESTRUCTION SUITE</div>
+        <div class="imp-panel-title" id="imp-settings-heading">⚙️ ตั้งค่าโหมดทำลายล้าง (Settings)</div>
+      </div>
+      <div class="imp-panel-actions">
+        <button id="imp-btn-close-settings" class="imp-btn imp-mob-close" type="button" aria-label="ปิดหน้าต่างตั้งค่า">✕</button>
+      </div>
+    </div>
+
+    <div class="imp-set-tabs" id="imp-set-tabs" role="tablist">
+      <button class="imp-set-tab active" data-settab="graphics" type="button" role="tab">🎨 กราฟิก / Low Poly</button>
+      <button class="imp-set-tab" data-settab="camera" type="button" role="tab">📷 กล้อง &amp; ภาพ</button>
+      <button class="imp-set-tab" data-settab="audio" type="button" role="tab">🔊 ระบบเสียง</button>
+      <button class="imp-set-tab" data-settab="physics" type="button" role="tab">⚛️ ฟิสิกส์</button>
+    </div>
+
+    <div class="imp-set-body">
+      <!-- Graphics & Low Poly Tab -->
+      <div class="imp-set-pane active" data-setpane="graphics">
+        <div class="imp-set-group">
+          <div class="imp-sec-label"><span>รูปแบบการแสดงผล (Graphic Mode)</span></div>
+          <div class="imp-seg-row imp-graphic-row" id="imp-set-graphic-row">
+            <button id="imp-set-graphic-hd" class="imp-seg-btn active" data-gmode="hd" type="button">🌟 สมจริง (HD)</button>
+            <button id="imp-set-graphic-lp" class="imp-seg-btn" data-gmode="lowpoly" type="button">🔷 Low Poly</button>
+          </div>
+        </div>
+
+        <div class="imp-set-group" id="imp-lp-subcontrols">
+          <div class="imp-sec-label"><span>รายละเอียดโมเดล Low Poly</span></div>
+          <div class="imp-seg-row" id="imp-set-lp-detail">
+            <button class="imp-seg-btn" data-lpsub="2" type="button">หยาบ (2)</button>
+            <button class="imp-seg-btn active" data-lpsub="3" type="button">สมดุล (3)</button>
+            <button class="imp-seg-btn" data-lpsub="4" type="button">ละเอียด (4)</button>
+          </div>
+          <div class="imp-slider-card">
+            <div class="imp-slider-head"><span>ความนูนภูเขา Low Poly (Extrusion)</span><span class="imp-slider-val" id="imp-set-val-extrude">1.30×</span></div>
+            <input id="imp-set-sl-extrude" class="imp-range" type="range" min="40" max="250" value="130" />
+          </div>
+        </div>
+
+        <div class="imp-set-group">
+          <div class="imp-sec-label"><span>คุณภาพอนุภาค &amp; แสงกระทบ</span></div>
+          <div class="imp-seg-row" id="imp-set-particles">
+            <button class="imp-seg-btn" data-pscale="0.25" type="button">ประหยัด 25%</button>
+            <button class="imp-seg-btn" data-pscale="0.65" type="button">สมดุล 65%</button>
+            <button class="imp-seg-btn active" data-pscale="1.0" type="button">จัดเต็ม Ultra</button>
+          </div>
+          <div class="imp-switch-list">
+            <label class="imp-switch-row">
+              <div class="imp-switch-text"><strong>ก้อนหินเศษซาก 3 มิติ</strong><span>เศษเปลือกโลก 3 มิติพุ่งกระจายเมื่อชน</span></div>
+              <span class="imp-switch"><input id="imp-set-chk-shards3d" type="checkbox" checked /><i></i></span>
+            </label>
+            <label class="imp-switch-row">
+              <div class="imp-switch-text"><strong>แสงวาบระเบิด Dynamic Light</strong><span>แสงแฟลชส่องสะท้อนทวีป เมฆ และดวงจันทร์</span></div>
+              <span class="imp-switch"><input id="imp-set-chk-dynlight" type="checkbox" checked /><i></i></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="imp-set-group">
+          <div class="imp-slider-card">
+            <div class="imp-slider-head"><span>ความสว่างชั้นบรรยากาศ (Atmosphere)</span><span class="imp-slider-val" id="imp-set-val-atmo">100%</span></div>
+            <input id="imp-set-sl-atmo" class="imp-range" type="range" min="0" max="200" value="100" />
+          </div>
+          <div class="imp-slider-card">
+            <div class="imp-slider-head"><span>ความสว่างแมกมา &amp; หลุมอุกกาบาต</span><span class="imp-slider-val" id="imp-set-val-glow">100%</span></div>
+            <input id="imp-set-sl-glow" class="imp-range" type="range" min="20" max="250" value="100" />
+          </div>
+          <div class="imp-slider-card">
+            <div class="imp-slider-head"><span>จำนวนหลุมสูงสุดบนพื้นผิว</span><span class="imp-slider-val" id="imp-set-val-maxcrater">24 หลุม</span></div>
+            <input id="imp-set-sl-maxcrater" class="imp-range" type="range" min="6" max="24" value="24" />
+          </div>
+          <div class="imp-sec-label"><span>อัตราการเย็นตัวของแมกมา</span></div>
+          <div class="imp-seg-row imp-seg-4" id="imp-set-cool">
+            <button class="imp-seg-btn" data-cool="0" type="button">ถาวร</button>
+            <button class="imp-seg-btn" data-cool="0.35" type="button">ช้า</button>
+            <button class="imp-seg-btn active" data-cool="1" type="button">ปกติ</button>
+            <button class="imp-seg-btn" data-cool="2.5" type="button">เร็ว</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Camera & Visual Effects Tab -->
+      <div class="imp-set-pane" data-setpane="camera">
+        <div class="imp-set-group">
+          <div class="imp-slider-card">
+            <div class="imp-slider-head"><span>แรงสั่นสะเทือนกล้อง (Screen Shake)</span><span class="imp-slider-val" id="imp-set-val-shake">100%</span></div>
+            <input id="imp-set-sl-shake" class="imp-range" type="range" min="0" max="200" value="100" />
+          </div>
+          <div class="imp-slider-card">
+            <div class="imp-slider-head"><span>ความจ้าแฟลชระเบิด (Exposure Flash)</span><span class="imp-slider-val" id="imp-set-val-flash">100%</span></div>
+            <input id="imp-set-sl-flash" class="imp-range" type="range" min="0" max="200" value="100" />
+          </div>
+          <div class="imp-slider-card">
+            <div class="imp-slider-head"><span>ความเร็วการหมุนโลก</span><span class="imp-slider-val" id="imp-set-val-spin">1.00×</span></div>
+            <input id="imp-set-sl-spin" class="imp-range" type="range" min="0" max="300" value="100" />
+          </div>
+          <div class="imp-slider-card">
+            <div class="imp-slider-head"><span>ความเข้มพื้นหลัง HUD (Opacity)</span><span class="imp-slider-val" id="imp-set-val-hudalpha">74%</span></div>
+            <input id="imp-set-sl-hudalpha" class="imp-range" type="range" min="45" max="100" value="74" />
+          </div>
+          <div class="imp-switch-list">
+            <label class="imp-switch-row">
+              <div class="imp-switch-text"><strong>สโลว์โมชันอัตโนมัติก่อนพุ่งชน</strong><span>ลดความเร็วลง 0.25× ชั่วขณะเมื่อเข้าชั้นบรรยากาศ</span></div>
+              <span class="imp-switch"><input id="imp-set-chk-autoslow" type="checkbox" /><i></i></span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- Audio & Acoustics Tab -->
+      <div class="imp-set-pane" data-setpane="audio">
+        <div class="imp-set-group">
+          <div class="imp-slider-card">
+            <div class="imp-slider-head"><span>ระดับเสียงหลัก (Master Volume)</span><span class="imp-slider-val" id="imp-set-val-vol">85%</span></div>
+            <input id="imp-set-sl-vol" class="imp-range" type="range" min="0" max="100" value="85" />
+          </div>
+          <div class="imp-slider-card">
+            <div class="imp-slider-head"><span>พลังเบสแรงกระแทก (Sub-Bass Punch)</span><span class="imp-slider-val" id="imp-set-val-bass">120%</span></div>
+            <input id="imp-set-sl-bass" class="imp-range" type="range" min="20" max="200" value="120" />
+          </div>
+          <div class="imp-switch-list">
+            <label class="imp-switch-row">
+              <div class="imp-switch-text"><strong>เสียงคลิก UI อาวุธและเมนู</strong><span>ซาวด์ตอบสนองเมื่อสลับอาวุธหรือปรับตั้งค่า</span></div>
+              <span class="imp-switch"><input id="imp-set-chk-uiclick" type="checkbox" checked /><i></i></span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- Physics & Destruction Sandbox Tab -->
+      <div class="imp-set-pane" data-setpane="physics">
+        <div class="imp-set-group">
+          <div class="imp-slider-card">
+            <div class="imp-slider-head"><span>กำลังอาวุธพิเศษ (Beam / Missile / BH)</span><span class="imp-slider-val" id="imp-set-val-weaponpow">1.20×</span></div>
+            <input id="imp-set-sl-weaponpow" class="imp-range" type="range" min="50" max="300" value="120" />
+          </div>
+          <div class="imp-slider-card">
+            <div class="imp-slider-head"><span>ตัวคูณขนาดหลุมทำลายล้าง</span><span class="imp-slider-val" id="imp-set-val-destmult">1.00×</span></div>
+            <input id="imp-set-sl-destmult" class="imp-range" type="range" min="25" max="500" value="100" />
+          </div>
+          <div class="imp-slider-card">
+            <div class="imp-slider-head"><span>แรงโน้มถ่วงโลก (Earth Gravity g)</span><span class="imp-slider-val" id="imp-set-val-gravmult">1.00g</span></div>
+            <input id="imp-set-sl-gravmult" class="imp-range" type="range" min="20" max="300" value="100" />
+          </div>
+          <div class="imp-sec-label"><span>ความทนทานของชีวมณฑลโลก</span></div>
+          <div class="imp-seg-row" id="imp-set-biores">
+            <button class="imp-seg-btn" data-biores="0.5" type="button">เปราะบาง (0.5×)</button>
+            <button class="imp-seg-btn active" data-biores="1.0" type="button">สมจริง (1×)</button>
+            <button class="imp-seg-btn" data-biores="3.0" type="button">อึดพิเศษ (3×)</button>
+          </div>
+          <div class="imp-switch-list">
+            <label class="imp-switch-row">
+              <div class="imp-switch-text"><strong>โหมดแซนด์บ็อกซ์ฟื้นฟูอัตโนมัติ</strong><span>ค่อยๆ ฟื้นฟูชีวมณฑลและอุณหภูมิโลกเมื่อเวลาผ่านไป</span></div>
+              <span class="imp-switch"><input id="imp-set-chk-autoheal" type="checkbox" /><i></i></span>
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="imp-set-footer">
+      <button id="imp-btn-reset-settings" class="imp-btn danger-outline" type="button">↺ คืนค่าโรงงาน</button>
+      <button id="imp-btn-done-settings" class="imp-btn fire" type="button">✓ บันทึกและปิด</button>
+    </div>
+  </section>
 
   <div id="impact-hint-bar" aria-live="polite">
     🎯 เลื่อนเมาส์บนโลกเพื่อดูเส้นโค้ง RK4 • คลิกเพื่อยิง • ลากเพื่อหมุนมุมกล้อง • Esc เพื่อออก

@@ -48,6 +48,8 @@
 #impact-lab-panel,
 #impact-telemetry-panel,
 #impact-hint-bar,
+#impact-settings-backdrop,
+#impact-settings-modal,
 .imp-reopen-pill {
   display: none;
 }
@@ -291,7 +293,7 @@ body.impact-mode #impact-telemetry-panel {
   z-index: 30;
   display: flex;
   flex-direction: column;
-  background: rgba(8, 12, 22, 0.72);
+  background: rgba(8, 12, 22, var(--imp-hud-alpha, 0.74));
   backdrop-filter: blur(22px) saturate(140%);
   -webkit-backdrop-filter: blur(22px) saturate(140%);
   border: 1px solid rgba(255, 255, 255, 0.10);
@@ -968,7 +970,7 @@ body.impact-mode #impact-hint-bar {
 
   #impact-top-bar .imp-window-group {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 4px;
   }
 
@@ -977,7 +979,7 @@ body.impact-mode #impact-hint-bar {
     padding: 0 4px;
     min-width: 0;
     border-radius: 9px;
-    font-size: 0.66rem;
+    font-size: 0.65rem;
     overflow: hidden;
     text-overflow: ellipsis;
     transition: none;
@@ -990,7 +992,8 @@ body.impact-mode #impact-hint-bar {
   }
 
   body.impact-mode.imp-open-lab #imp-btn-mob-lab,
-  body.impact-mode.imp-open-tel #imp-btn-mob-tel {
+  body.impact-mode.imp-open-tel #imp-btn-mob-tel,
+  body.impact-mode.imp-open-settings #imp-btn-settings {
     background: rgba(249, 115, 22, 0.24);
     border-color: rgba(251, 146, 60, 0.75);
     color: #fff7ed;
@@ -1047,5 +1050,223 @@ body.impact-mode #impact-hint-bar {
   body.impact-mode.imp-open-lab #impact-hint-bar,
   body.impact-mode.imp-open-tel #impact-hint-bar {
     display: none;
+  }
+}
+
+/* =========================================================================
+   SOLAR SMASH WEAPONS ARSENAL GRID & SETTINGS COMMAND CENTER
+   ========================================================================= */
+.imp-weapon-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.imp-weapon-btn {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 9px;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: #cbd5e1;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease, transform 0.12s ease;
+}
+
+.imp-weapon-btn strong {
+  font-family: var(--font-display);
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #f8fafc;
+}
+
+.imp-weapon-btn span {
+  font-size: 0.61rem;
+  color: #94a3b8;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.imp-weapon-btn:hover {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+.imp-weapon-btn.active {
+  background: rgba(249, 115, 22, 0.16);
+  border-color: rgba(251, 146, 60, 0.78);
+  box-shadow: 0 0 18px rgba(249, 115, 22, 0.20);
+}
+
+.imp-weapon-btn[data-weapon="cryo"].active {
+  background: rgba(56, 189, 248, 0.16);
+  border-color: rgba(56, 189, 248, 0.8);
+  box-shadow: 0 0 18px rgba(56, 189, 248, 0.24);
+}
+
+.imp-weapon-btn[data-weapon="blackhole"].active {
+  background: rgba(168, 85, 247, 0.18);
+  border-color: rgba(192, 132, 252, 0.82);
+  box-shadow: 0 0 18px rgba(168, 85, 247, 0.25);
+}
+
+.imp-weapon-btn[data-weapon="solar"].active {
+  background: rgba(245, 158, 11, 0.18);
+  border-color: rgba(251, 191, 36, 0.82);
+  box-shadow: 0 0 18px rgba(245, 158, 11, 0.24);
+}
+
+.imp-seg-row.imp-seg-4 {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.imp-seg-row.imp-graphic-row {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+#imp-lp-pill.lowpoly {
+  color: #7dd3fc;
+  background: rgba(56, 189, 248, 0.14);
+  border-color: rgba(56, 189, 248, 0.45);
+}
+
+body.impact-mode.imp-open-settings #imp-btn-settings {
+  background: rgba(168, 85, 247, 0.22);
+  border-color: rgba(192, 132, 252, 0.72);
+  color: #f3e8ff;
+}
+
+/* Settings Modal Overlay & Smoked Glass Card */
+body.impact-mode.imp-open-settings #impact-settings-backdrop {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgba(3, 6, 14, 0.56);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+body.impact-mode.imp-open-settings #impact-settings-modal {
+  display: flex;
+  flex-direction: column;
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(610px, calc(100vw - 24px));
+  max-height: min(640px, calc(100vh - 96px));
+  max-height: min(640px, calc(100dvh - 96px));
+  z-index: 55;
+  background: rgba(9, 13, 24, 0.88);
+  backdrop-filter: blur(24px) saturate(150%);
+  -webkit-backdrop-filter: blur(24px) saturate(150%);
+  border: 1px solid rgba(167, 139, 250, 0.28);
+  border-radius: 18px;
+  box-shadow: 0 28px 72px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.imp-set-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+  padding: 8px 14px;
+  background: rgba(0, 0, 0, 0.28);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  flex-shrink: 0;
+}
+
+.imp-set-tab {
+  padding: 7px 4px;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  color: #94a3b8;
+  font-family: var(--font-display);
+  font-size: 0.69rem;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.imp-set-tab:hover {
+  color: #f1f5f9;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.imp-set-tab.active {
+  background: rgba(168, 85, 247, 0.22);
+  color: #f5f3ff;
+  font-weight: 600;
+  box-shadow: inset 0 0 0 1px rgba(192, 132, 252, 0.55);
+}
+
+.imp-set-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
+}
+
+.imp-set-pane {
+  display: none;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.imp-set-pane.active {
+  display: flex;
+}
+
+.imp-set-group {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.imp-set-group:last-child {
+  border-bottom: none;
+  padding-bottom: 2px;
+}
+
+#imp-lp-subcontrols.is-disabled {
+  opacity: 0.44;
+  pointer-events: none;
+}
+
+.imp-set-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 16px;
+  background: rgba(0, 0, 0, 0.34);
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  flex-shrink: 0;
+}
+
+@media (max-width: 820px) {
+  .imp-set-tabs {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 4px;
+    padding: 6px 10px;
+  }
+
+  body.impact-mode.imp-open-settings #impact-settings-modal {
+    width: calc(100vw - 16px);
+    max-height: 78dvh;
   }
 }

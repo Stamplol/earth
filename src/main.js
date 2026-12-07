@@ -236,10 +236,30 @@ async function initApp() {
       time: performance.now(),
       pointerId: e.pointerId
     };
+    if (impactSim.isActive && impactSim.handlePointerDown) {
+      updatePointerNdc(e.clientX, e.clientY);
+      raycaster.setFromCamera(pointerNdc, camera);
+      if (impactSim.handlePointerDown(raycaster.ray)) {
+        controls.enabled = false;
+      }
+    }
+  });
+
+  window.addEventListener('pointerup', () => {
+    if (!controls.enabled) controls.enabled = true;
+    if (impactSim.isActive && impactSim.handlePointerUp) {
+      impactSim.handlePointerUp();
+    }
+  });
+  window.addEventListener('pointercancel', () => {
+    if (!controls.enabled) controls.enabled = true;
+    if (impactSim.isActive && impactSim.handlePointerUp) {
+      impactSim.handlePointerUp();
+    }
   });
 
   renderer.domElement.addEventListener('pointermove', (e) => {
-    if (state.isDragging) {
+    if (state.isDragging && !impactSim.isBeamActive) {
       hoverTooltip.classList.remove('visible');
       return;
     }
@@ -330,7 +350,11 @@ async function initApp() {
     raycaster.setFromCamera(pointerNdc, camera);
 
     if (impactSim.isActive) {
-      impactSim.handlePointerClick(raycaster.ray);
+      const wasBeam = impactSim.handlePointerUp ? impactSim.handlePointerUp() : false;
+      controls.enabled = true;
+      if (!wasBeam) {
+        impactSim.handlePointerClick(raycaster.ray);
+      }
       return;
     }
 
@@ -433,7 +457,7 @@ async function initApp() {
         }
       }
     } else if (state.focusBody === 'earth') {
-      const spinMul = impactSim.isActive ? Math.min(4.0, impactSim.timeScale) : 1.0;
+      const spinMul = impactSim.isActive ? Math.min(4.0, impactSim.timeScale) * (impactSim.rotSpeedMult ?? 1.0) : 1.0;
       if (state.autoRotate && !state.isDragging) {
         earthSpinGroup.rotation.y += dt * 0.085 * spinMul;
         earthMoonPivot.rotation.y += dt * 0.025 * spinMul;
@@ -442,9 +466,10 @@ async function initApp() {
       distantSunCoronaMesh.rotation.y -= dt * 0.015;
       uCloudOffset.value = (uCloudOffset.value + dt * 0.0042 * (impactSim.isActive ? Math.max(0, Math.min(4, impactSim.timeScale)) : 1.0)) % 1.0;
 
+      const useLowPoly = impactSim.isActive && earthAssembly.isLowPoly;
       const targetCloudOp = state.cloudsEnabled ? (state.viewMode === 'exploded' ? 0.35 : 0.92) : 0.0;
       uCloudOpacity.value = lerp(uCloudOpacity.value, targetCloudOp, 1 - Math.exp(-14 * dt));
-      fullCloudMesh.visible = uCloudOpacity.value > 0.01;
+      fullCloudMesh.visible = !useLowPoly && uCloudOpacity.value > 0.01;
       cutCloudMesh.visible = uCloudOpacity.value > 0.01;
 
       const targetAtmoOp = state.viewMode === 'exploded' ? 0.15 : (state.viewMode === 'cutaway' ? 0.55 : 1.0);
@@ -457,8 +482,13 @@ async function initApp() {
       state.explodeProgress = lerp(state.explodeProgress, targetExplode, 1 - Math.exp(-5.2 * dt));
 
       const showCutaway = state.openProgress > 0.004;
-      fullGlobeGroup.visible = !showCutaway;
+      fullGlobeGroup.visible = !showCutaway && !useLowPoly;
+      earthAssembly.atmoMesh.visible = !useLowPoly;
+      earthAssembly.earthMoonMesh.visible = !useLowPoly;
       cutawayGroup.visible = showCutaway;
+      if (useLowPoly) {
+        earthAssembly.updateLowPoly(dt, spinMul, state.cloudsEnabled);
+      }
 
       if (showCutaway) {
         const easeWedge = 1.0 - Math.pow(1.0 - state.openProgress, 3.0);
@@ -569,6 +599,7 @@ async function initApp() {
     const sh = impactSim.shakeOffset;
     const hasShake = (sh.x !== 0 || sh.y !== 0 || sh.z !== 0);
     if (hasShake) camera.position.add(sh);
+    renderer.toneMappingExposure = 1.08 + (impactSim.isActive ? (impactSim.exposureBoost || 0) : 0);
     renderer.render(scene, camera);
     if (hasShake) camera.position.sub(sh);
   }

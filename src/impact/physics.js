@@ -26,7 +26,7 @@ export function computeKineticEnergyJ(massKg, speedMS) {
 }
 
 // Collins, Melosh & Marcus (2005) + Ward & Asphaug (2000) Impact Physics Calculator
-export function evaluateImpactPhysics({ massKg, diamM, dens, speedMS, angleDeg, terrain, isAirburst, airburstAltM }) {
+export function evaluateImpactPhysics({ massKg, diamM, dens, speedMS, angleDeg, terrain, isAirburst, airburstAltM, destructMult = 1.0 }) {
   const energyJ = computeKineticEnergyJ(massKg, speedMS);
   const energyMt = energyJ / J_PER_MT;
   const hiroshimaEq = energyMt / 0.015;
@@ -35,9 +35,9 @@ export function evaluateImpactPhysics({ massKg, diamM, dens, speedMS, angleDeg, 
   // Seismic Moment Magnitude Mw (Collins et al. 2005 eq. 45)
   const seismicMw = Math.max(0, 0.67 * Math.log10(Math.max(1e6, energyJ)) - 5.87);
   // Fireball radius (m)
-  const fireballM = 0.002 * Math.pow(Math.max(1, energyJ), 1 / 3);
+  const fireballM = 0.002 * Math.pow(Math.max(1, energyJ), 1 / 3) * Math.sqrt(Math.max(0.2, destructMult));
   // Airblast 5-psi structural collapse radius (scaled from 1 Mt ≈ 6.5 km)
-  const blast5PsiM = 6500 * Math.pow(Math.max(1e-6, energyMt), 1 / 3);
+  const blast5PsiM = 6500 * Math.pow(Math.max(1e-6, energyMt), 1 / 3) * Math.sqrt(Math.max(0.2, destructMult));
 
   let transientDiamM = 0;
   let finalDiamM = 0;
@@ -54,7 +54,8 @@ export function evaluateImpactPhysics({ massKg, diamM, dens, speedMS, angleDeg, 
       * Math.pow(Math.max(0.1, diamM), 0.78)
       * Math.pow(Math.max(100, vEff), 0.44)
       * Math.pow(G0_SURF, -0.22)
-      * Math.pow(sinTheta, 1 / 3);
+      * Math.pow(sinTheta, 1 / 3)
+      * Math.max(0.2, destructMult);
 
     if (terrain.isOcean && terrain.waterDepthM > diamM * 1.5) {
       const atten = clamp01(1.0 - (terrain.waterDepthM / (diamM * 18.0)) * 0.45);
@@ -121,7 +122,8 @@ export function createGravitySolver({ earthTiltGroup, earthMoonMesh, M_PER_SCENE
     const r = Math.sqrt(r2);
 
     if (cfg.useGravity && r > 1e5) {
-      const invR3 = -MU_EARTH / (r2 * r);
+      const muEff = MU_EARTH * Math.max(0.05, cfg.gravityMult ?? 1.0);
+      const invR3 = -muEff / (r2 * r);
       ax += invR3 * rx;
       ay += invR3 * ry;
       az += invR3 * rz;
@@ -129,7 +131,7 @@ export function createGravitySolver({ earthTiltGroup, earthMoonMesh, M_PER_SCENE
       // J2 Earth Oblateness Perturbation (aligned to 23.44° tilted spin axis)
       const zDot = rx * poleAxisW.x + ry * poleAxisW.y + rz * poleAxisW.z;
       const z2r2 = (zDot * zDot) / r2;
-      const kJ2 = 1.5 * J2_EARTH * MU_EARTH * (R_EARTH_M * R_EARTH_M) / (r2 * r2 * r);
+      const kJ2 = 1.5 * J2_EARTH * muEff * (R_EARTH_M * R_EARTH_M) / (r2 * r2 * r);
       const cR = 5.0 * z2r2 - 1.0;
       const cP = -2.0 * zDot;
       ax += kJ2 * (cR * rx + cP * poleAxisW.x);
@@ -236,7 +238,8 @@ export function createGravitySolver({ earthTiltGroup, earthMoonMesh, M_PER_SCENE
     const thetaRad = THREE.MathUtils.degToRad(angleDeg);
     let vArr = v0;
     if (cfg.useGravity) {
-      const gravGain = 2.0 * MU_EARTH * (1.0 / R_EARTH_M - 1.0 / Math.max(R_EARTH_M * 1.05, rLaunch));
+      const muEff = MU_EARTH * Math.max(0.05, cfg.gravityMult ?? 1.0);
+      const gravGain = 2.0 * muEff * (1.0 / R_EARTH_M - 1.0 / Math.max(R_EARTH_M * 1.05, rLaunch));
       vArr = Math.sqrt(Math.max(100, v0 * v0 + gravGain));
     }
 

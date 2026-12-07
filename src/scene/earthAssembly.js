@@ -9,6 +9,7 @@ import {
   createInnerCoreMaterial
 } from '../graphics/earthShaders.js';
 import { getProceduralPlanetTextures } from '../graphics/planetTextures.js';
+import { createLowPolyEarth } from '../impact/lowPolyEarth.js';
 
 export const R_CRUST_OUT = 2.00;
 export const R_CRUST_IN  = 1.91;
@@ -143,6 +144,9 @@ export function createEarthAssembly({
     uImpacts: { value: Array.from({ length: 24 }, () => new THREE.Vector4(0, 1, 0, 0)) },
     uImpactMeta: { value: Array.from({ length: 24 }, () => new THREE.Vector4(0, 0, 0, 0)) },
     uGlobalMelt: { value: 0.0 },
+    uGlobalFreeze: { value: 0.0 },
+    uGlowMult: { value: 1.0 },
+    uAtmoGlow: { value: 1.0 },
     uImpactTime: uTime
   };
 
@@ -168,7 +172,7 @@ export function createEarthAssembly({
   fullGlobeGroup.add(fullCloudMesh);
 
   // 2) Atmosphere Outer Glow (Always envelopes Earth; softly reduced in Exploded mode)
-  const atmoMat = createAtmosphereMaterial(uSunDir, uAtmoOpacity);
+  const atmoMat = createAtmosphereMaterial(uSunDir, uAtmoOpacity, impactUniforms);
   const atmoMesh = new THREE.Mesh(new THREE.SphereGeometry(R_CRUST_OUT * 1.085, 64, 48), atmoMat);
   earthSpinGroup.add(atmoMesh);
 
@@ -297,6 +301,45 @@ export function createEarthAssembly({
     inner_core: 3.35
   };
 
+  let lowPoly = null;
+  let isLowPoly = false;
+
+  function setLowPolyMode(enabled, opts = {}) {
+    isLowPoly = !!enabled;
+    if (isLowPoly && !lowPoly) {
+      lowPoly = createLowPolyEarth({
+        textures,
+        uTime,
+        uSunDir,
+        uCloudOpacity,
+        uAtmoOpacity,
+        impactUniforms,
+        R_CRUST_OUT
+      });
+      earthSpinGroup.add(lowPoly.earthGroup);
+      earthMoonPivot.add(lowPoly.moonMesh);
+    }
+    if (lowPoly) {
+      if (isLowPoly && (opts.subdiv !== undefined || opts.extrusion !== undefined)) {
+        lowPoly.rebuild(opts);
+      }
+      lowPoly.setEnabled(isLowPoly);
+    }
+    fullGlobeGroup.visible = !isLowPoly;
+    atmoMesh.visible = !isLowPoly;
+    earthMoonMesh.visible = !isLowPoly;
+  }
+
+  function updateLowPoly(dt, timeScale = 1.0, cloudsVisible = true) {
+    if (lowPoly && isLowPoly) {
+      lowPoly.update(dt, timeScale, cloudsVisible);
+    }
+  }
+
+  function getActiveEarthMesh() {
+    return (isLowPoly && lowPoly) ? lowPoly.earthMesh : fullEarthMesh;
+  }
+
   const selectableMeshes = [crustMesh, upperMantleMesh, lowerMantleMesh, outerCoreMesh, innerCoreMesh];
 
   return {
@@ -319,6 +362,10 @@ export function createEarthAssembly({
     wedgeEarthMat,
     wedgeShaderMaterials,
     explodeAxis,
-    explodeOffsets
+    explodeOffsets,
+    get isLowPoly() { return isLowPoly; },
+    setLowPolyMode,
+    updateLowPoly,
+    getActiveEarthMesh
   };
 }

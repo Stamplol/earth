@@ -4,6 +4,7 @@ import {
   LAYER_ORDER,
   EDUCATIONAL_DATA,
   DATA_SOURCES_HTML,
+  PROJECT_CREDITS_HTML,
   SOLAR_SYSTEM_BODIES,
   LAYER_META_SHORT
 } from '../data/educationalData.js';
@@ -45,7 +46,9 @@ export function createHudController({
   const bakeToastEl = document.getElementById('planet-bake-toast');
   const premBoxEl = document.getElementById('prem-profile-box');
   const sourcesCardEl = document.getElementById('sources-card');
-  sourcesCardEl.innerHTML = DATA_SOURCES_HTML;
+  if (sourcesCardEl) sourcesCardEl.innerHTML = DATA_SOURCES_HTML;
+  const creditsCardEl = document.getElementById('credits-card');
+  if (creditsCardEl) creditsCardEl.innerHTML = PROJECT_CREDITS_HTML;
 
   const hintBanner = document.getElementById('hint-banner');
   const hoverTooltip = document.getElementById('hover-tooltip');

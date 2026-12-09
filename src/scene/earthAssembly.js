@@ -330,6 +330,12 @@ export function createEarthAssembly({
     earthMoonMesh.visible = !isLowPoly;
   }
 
+  function syncLowPolyVisibility(showEarthSurface = true, showMoon = true) {
+    if (!lowPoly) return;
+    lowPoly.earthGroup.visible = isLowPoly && !!showEarthSurface;
+    lowPoly.moonMesh.visible = isLowPoly && !!showMoon;
+  }
+
   function updateLowPoly(dt, timeScale = 1.0, cloudsVisible = true) {
     if (lowPoly && isLowPoly) {
       lowPoly.update(dt, timeScale, cloudsVisible);
@@ -365,6 +371,7 @@ export function createEarthAssembly({
     explodeOffsets,
     get isLowPoly() { return isLowPoly; },
     setLowPolyMode,
+    syncLowPolyVisibility,
     updateLowPoly,
     getActiveEarthMesh
   };

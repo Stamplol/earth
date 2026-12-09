@@ -203,7 +203,13 @@ async function initApp() {
 
   window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
+      if (impactSim.isSettingsOpen) {
+        e.preventDefault();
+        impactSim.closeSettings();
+        return;
+      }
       if (impactSim.isActive) {
+        e.preventDefault();
         impactSim.exit();
         return;
       }
@@ -293,7 +299,7 @@ async function initApp() {
     }
 
     const curAsm = state.focusBody === 'earth' ? null : nonEarthHeroCache.get(state.focusBody);
-    const curFullMesh = curAsm ? curAsm.fullMesh : fullEarthMesh;
+    const curFullMesh = curAsm ? curAsm.fullMesh : earthAssembly.getActiveEarthMesh();
     const curSelectables = curAsm ? curAsm.pSelectable : selectableMeshes;
     const curMetaMap = curAsm ? curAsm.metaShort : LAYER_META_SHORT;
     const curTitle = SOLAR_SYSTEM_BODIES[state.focusBody].titleTh;
@@ -368,7 +374,7 @@ async function initApp() {
     }
 
     const curAsm = state.focusBody === 'earth' ? null : nonEarthHeroCache.get(state.focusBody);
-    const curFullMesh = curAsm ? curAsm.fullMesh : fullEarthMesh;
+    const curFullMesh = curAsm ? curAsm.fullMesh : earthAssembly.getActiveEarthMesh();
     const curSelectables = curAsm ? curAsm.pSelectable : selectableMeshes;
 
     if (state.viewMode === 'full') {
@@ -457,23 +463,15 @@ async function initApp() {
         }
       }
     } else if (state.focusBody === 'earth') {
-      const spinMul = impactSim.isActive ? Math.min(4.0, impactSim.timeScale) * (impactSim.rotSpeedMult ?? 1.0) : 1.0;
+      const rotMult = impactSim.rotSpeedMult ?? 1.0;
+      const spinMul = (impactSim.isActive ? Math.min(4.0, impactSim.timeScale) : 1.0) * rotMult;
       if (state.autoRotate && !state.isDragging) {
         earthSpinGroup.rotation.y += dt * 0.085 * spinMul;
         earthMoonPivot.rotation.y += dt * 0.025 * spinMul;
       }
       distantSunMesh.rotation.y += dt * 0.025;
       distantSunCoronaMesh.rotation.y -= dt * 0.015;
-      uCloudOffset.value = (uCloudOffset.value + dt * 0.0042 * (impactSim.isActive ? Math.max(0, Math.min(4, impactSim.timeScale)) : 1.0)) % 1.0;
-
-      const useLowPoly = impactSim.isActive && earthAssembly.isLowPoly;
-      const targetCloudOp = state.cloudsEnabled ? (state.viewMode === 'exploded' ? 0.35 : 0.92) : 0.0;
-      uCloudOpacity.value = lerp(uCloudOpacity.value, targetCloudOp, 1 - Math.exp(-14 * dt));
-      fullCloudMesh.visible = !useLowPoly && uCloudOpacity.value > 0.01;
-      cutCloudMesh.visible = uCloudOpacity.value > 0.01;
-
-      const targetAtmoOp = state.viewMode === 'exploded' ? 0.15 : (state.viewMode === 'cutaway' ? 0.55 : 1.0);
-      uAtmoOpacity.value = lerp(uAtmoOpacity.value, targetAtmoOp, 1 - Math.exp(-6 * dt));
+      uCloudOffset.value = (uCloudOffset.value + dt * 0.0042 * (impactSim.isActive ? Math.max(0, Math.min(4, impactSim.timeScale)) * rotMult : rotMult)) % 1.0;
 
       const targetOpen = state.viewMode === 'full' ? 0.0 : 1.0;
       state.openProgress = lerp(state.openProgress, targetOpen, 1 - Math.exp(-5.5 * dt));
@@ -482,11 +480,22 @@ async function initApp() {
       state.explodeProgress = lerp(state.explodeProgress, targetExplode, 1 - Math.exp(-5.2 * dt));
 
       const showCutaway = state.openProgress > 0.004;
-      fullGlobeGroup.visible = !showCutaway && !useLowPoly;
-      earthAssembly.atmoMesh.visible = !useLowPoly;
-      earthAssembly.earthMoonMesh.visible = !useLowPoly;
+      const useLowPolyEarth = !showCutaway && earthAssembly.isLowPoly;
+      const useLowPolyMoon = earthAssembly.isLowPoly;
+      const targetCloudOp = state.cloudsEnabled ? (state.viewMode === 'exploded' ? 0.35 : 0.92) : 0.0;
+      uCloudOpacity.value = lerp(uCloudOpacity.value, targetCloudOp, 1 - Math.exp(-14 * dt));
+      fullCloudMesh.visible = !useLowPolyEarth && uCloudOpacity.value > 0.01;
+      cutCloudMesh.visible = uCloudOpacity.value > 0.01;
+
+      const targetAtmoOp = state.viewMode === 'exploded' ? 0.15 : (state.viewMode === 'cutaway' ? 0.55 : 1.0);
+      uAtmoOpacity.value = lerp(uAtmoOpacity.value, targetAtmoOp, 1 - Math.exp(-6 * dt));
+
+      earthAssembly.syncLowPolyVisibility(useLowPolyEarth, useLowPolyMoon);
+      fullGlobeGroup.visible = !showCutaway && !useLowPolyEarth;
+      earthAssembly.atmoMesh.visible = !useLowPolyEarth;
+      earthAssembly.earthMoonMesh.visible = !useLowPolyMoon;
       cutawayGroup.visible = showCutaway;
-      if (useLowPoly) {
+      if (useLowPolyEarth) {
         earthAssembly.updateLowPoly(dt, spinMul, state.cloudsEnabled);
       }
 

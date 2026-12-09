@@ -1,7 +1,7 @@
 :root {
   --bg-space: #03060c;
-  --panel-bg: rgba(11, 15, 22, 0.88);
-  --panel-bg-alt: rgba(16, 21, 31, 0.92);
+  --panel-bg: rgba(11, 15, 22, var(--main-hud-alpha, 0.88));
+  --panel-bg-alt: rgba(16, 21, 31, calc(var(--main-hud-alpha, 0.88) + 0.04));
   --panel-border: rgba(255, 255, 255, 0.12);
   --panel-border-strong: rgba(255, 255, 255, 0.22);
   --text-primary: #eef2f7;
@@ -195,17 +195,18 @@ body.drawer-open .dock-sep-layers {
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   height: 36px;
-  padding: 0 11px;
+  padding: 0 9px;
   border: none;
   border-right: 1px solid rgba(255, 255, 255, 0.05);
   background: transparent;
   color: var(--text-muted);
   font-family: var(--font-body);
-  font-size: 0.76rem;
+  font-size: 0.74rem;
   font-weight: 500;
   white-space: nowrap;
+  flex-shrink: 0;
   cursor: pointer;
   transition: background 0.14s ease, color 0.14s ease;
 }
@@ -253,6 +254,21 @@ body.drawer-open .dock-sep-layers {
   background: #94a3b8;
 }
 
+body.imp-open-settings #btn-main-settings {
+  color: #f8fafc;
+  background: rgba(168, 85, 247, 0.16);
+}
+
+body.imp-open-settings #btn-main-settings::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: #a855f7;
+}
+
 .util-btn svg {
   width: 13px;
   height: 13px;
@@ -268,9 +284,9 @@ body.drawer-open .dock-sep-layers {
 .sun-control {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
   height: 36px;
-  padding: 0 11px;
+  padding: 0 9px;
   font-size: 0.74rem;
   color: var(--text-secondary);
   white-space: nowrap;
@@ -286,7 +302,7 @@ body.drawer-open .dock-sep-layers {
 .sun-slider {
   -webkit-appearance: none;
   appearance: none;
-  width: 68px;
+  width: 56px;
   height: 2px;
   background: rgba(255, 255, 255, 0.22);
   outline: none;
@@ -854,6 +870,46 @@ body.mode-orrery .dock-orrery-only {
   font-weight: 500;
 }
 
+/* Project Credits Card in Main Inspector Drawer */
+.credits-card {
+  padding: 10px 11px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-left: 2px solid #f59e0b;
+  background: rgba(18, 22, 34, 0.52);
+  border-radius: 2px;
+}
+
+.credits-title {
+  font-family: var(--font-display);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #fbbf24;
+  margin-bottom: 6px;
+}
+
+.credits-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.credits-list li {
+  font-size: 0.73rem;
+  line-height: 1.48;
+  color: var(--text-primary);
+}
+
+.credits-presented {
+  margin-top: 7px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(251, 191, 36, 0.22);
+  font-family: var(--font-display);
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: #fde68a;
+}
+
 /* Quick status pill when lazily baking high-res planet textures */
 #planet-bake-toast {
   position: fixed;
@@ -1074,12 +1130,14 @@ body.mode-orrery .dock-orrery-only {
 
   body.drawer-open #sun-slider-wrap,
   body.drawer-open #btn-clouds span,
-  body.drawer-open #btn-autorotate span {
+  body.drawer-open #btn-autorotate span,
+  body.drawer-open #btn-main-settings span {
     display: none;
   }
 
   body.drawer-open #btn-clouds,
-  body.drawer-open #btn-autorotate {
+  body.drawer-open #btn-autorotate,
+  body.drawer-open #btn-main-settings {
     width: 34px;
     padding: 0;
   }
@@ -1283,5 +1341,9 @@ body.mode-orrery .dock-orrery-only {
 
   #sources-card {
     order: 6;
+  }
+
+  #credits-card {
+    order: 7;
   }
 }

@@ -163,6 +163,14 @@
         <span id="autorotate-label">หมุน</span>
       </button>
 
+      <button id="btn-main-settings" class="util-btn" type="button" title="ตั้งค่าการแสดงผลและเครดิตผู้จัดทำ (Settings &amp; Credits)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/>
+        </svg>
+        <span>ตั้งค่า</span>
+      </button>
+
       <label class="sun-control dock-planet-only" id="sun-slider-wrap" for="sun-angle-slider" title="ปรับมุมแสงอาทิตย์">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="12" cy="12" r="4"/>
@@ -258,6 +266,9 @@
 
       <!-- Scientific Data Sources Card -->
       <section class="sources-card" id="sources-card"></section>
+
+      <!-- Project Creators & Advisor Credits Card -->
+      <section class="credits-card" id="credits-card"></section>
     </div>
 
     <div class="drawer-footer">
@@ -512,13 +523,13 @@
     </div>
   </aside>
 
-  <!-- Destruction Mode Settings Command Center (Hidden unless in Secret Mode & opened) -->
+  <!-- Universal Settings & Credits Command Center (Available in Main Mode & Destruction Mode) -->
   <div id="impact-settings-backdrop" aria-hidden="true"></div>
   <section id="impact-settings-modal" role="dialog" aria-modal="true" aria-labelledby="imp-settings-heading">
     <div class="imp-panel-head">
       <div class="imp-head-title-wrap">
-        <div class="imp-panel-kicker" style="color:#a78bfa;">SYSTEM CONFIGURATION // DESTRUCTION SUITE</div>
-        <div class="imp-panel-title" id="imp-settings-heading">⚙️ ตั้งค่าโหมดทำลายล้าง (Settings)</div>
+        <div class="imp-panel-kicker" id="imp-settings-kicker" style="color:#38bdf8;">SYSTEM CONFIGURATION // DISPLAY &amp; CREDITS</div>
+        <div class="imp-panel-title" id="imp-settings-heading">⚙️ ตั้งค่าระบบและผู้จัดทำ (Settings &amp; Credits)</div>
       </div>
       <div class="imp-panel-actions">
         <button id="imp-btn-close-settings" class="imp-btn imp-mob-close" type="button" aria-label="ปิดหน้าต่างตั้งค่า">✕</button>
@@ -529,14 +540,15 @@
       <button class="imp-set-tab active" data-settab="graphics" type="button" role="tab">🎨 กราฟิก / Low Poly</button>
       <button class="imp-set-tab" data-settab="camera" type="button" role="tab">📷 กล้อง &amp; ภาพ</button>
       <button class="imp-set-tab" data-settab="audio" type="button" role="tab">🔊 ระบบเสียง</button>
-      <button class="imp-set-tab" data-settab="physics" type="button" role="tab">⚛️ ฟิสิกส์</button>
+      <button class="imp-set-tab imp-only-ctrl" data-settab="physics" type="button" role="tab">⚛️ ฟิสิกส์</button>
+      <button class="imp-set-tab" data-settab="credits" type="button" role="tab">👥 เครดิต</button>
     </div>
 
     <div class="imp-set-body">
       <!-- Graphics & Low Poly Tab -->
       <div class="imp-set-pane active" data-setpane="graphics">
         <div class="imp-set-group">
-          <div class="imp-sec-label"><span>รูปแบบการแสดงผล (Graphic Mode)</span></div>
+          <div class="imp-sec-label"><span>รูปแบบการแสดงผล (Graphic Mode)</span><span class="imp-sec-sub">โลก &amp; ดวงจันทร์</span></div>
           <div class="imp-seg-row imp-graphic-row" id="imp-set-graphic-row">
             <button id="imp-set-graphic-hd" class="imp-seg-btn active" data-gmode="hd" type="button">🌟 สมจริง (HD)</button>
             <button id="imp-set-graphic-lp" class="imp-seg-btn" data-gmode="lowpoly" type="button">🔷 Low Poly</button>
@@ -557,6 +569,13 @@
         </div>
 
         <div class="imp-set-group">
+          <div class="imp-slider-card">
+            <div class="imp-slider-head"><span>ความสว่างชั้นบรรยากาศ (Atmosphere)</span><span class="imp-slider-val" id="imp-set-val-atmo">100%</span></div>
+            <input id="imp-set-sl-atmo" class="imp-range" type="range" min="0" max="200" value="100" />
+          </div>
+        </div>
+
+        <div class="imp-set-group imp-only-ctrl">
           <div class="imp-sec-label"><span>คุณภาพอนุภาค &amp; แสงกระทบ</span></div>
           <div class="imp-seg-row" id="imp-set-particles">
             <button class="imp-seg-btn" data-pscale="0.25" type="button">ประหยัด 25%</button>
@@ -575,11 +594,7 @@
           </div>
         </div>
 
-        <div class="imp-set-group">
-          <div class="imp-slider-card">
-            <div class="imp-slider-head"><span>ความสว่างชั้นบรรยากาศ (Atmosphere)</span><span class="imp-slider-val" id="imp-set-val-atmo">100%</span></div>
-            <input id="imp-set-sl-atmo" class="imp-range" type="range" min="0" max="200" value="100" />
-          </div>
+        <div class="imp-set-group imp-only-ctrl">
           <div class="imp-slider-card">
             <div class="imp-slider-head"><span>ความสว่างแมกมา &amp; หลุมอุกกาบาต</span><span class="imp-slider-val" id="imp-set-val-glow">100%</span></div>
             <input id="imp-set-sl-glow" class="imp-range" type="range" min="20" max="250" value="100" />
@@ -602,20 +617,33 @@
       <div class="imp-set-pane" data-setpane="camera">
         <div class="imp-set-group">
           <div class="imp-slider-card">
-            <div class="imp-slider-head"><span>แรงสั่นสะเทือนกล้อง (Screen Shake)</span><span class="imp-slider-val" id="imp-set-val-shake">100%</span></div>
-            <input id="imp-set-sl-shake" class="imp-range" type="range" min="0" max="200" value="100" />
-          </div>
-          <div class="imp-slider-card">
-            <div class="imp-slider-head"><span>ความจ้าแฟลชระเบิด (Exposure Flash)</span><span class="imp-slider-val" id="imp-set-val-flash">100%</span></div>
-            <input id="imp-set-sl-flash" class="imp-range" type="range" min="0" max="200" value="100" />
-          </div>
-          <div class="imp-slider-card">
             <div class="imp-slider-head"><span>ความเร็วการหมุนโลก</span><span class="imp-slider-val" id="imp-set-val-spin">1.00×</span></div>
             <input id="imp-set-sl-spin" class="imp-range" type="range" min="0" max="300" value="100" />
           </div>
           <div class="imp-slider-card">
             <div class="imp-slider-head"><span>ความเข้มพื้นหลัง HUD (Opacity)</span><span class="imp-slider-val" id="imp-set-val-hudalpha">74%</span></div>
             <input id="imp-set-sl-hudalpha" class="imp-range" type="range" min="45" max="100" value="74" />
+          </div>
+          <div class="imp-switch-list">
+            <label class="imp-switch-row">
+              <div class="imp-switch-text"><strong>หมุนโลกและดวงจันทร์อัตโนมัติ</strong><span>เปิด/ปิดการหมุนรอบตัวเองของโลก</span></div>
+              <span class="imp-switch"><input id="imp-set-chk-autorotate" type="checkbox" checked /><i></i></span>
+            </label>
+            <label class="imp-switch-row">
+              <div class="imp-switch-text"><strong>แสดงชั้นเมฆบนโลก (Clouds)</strong><span>เปิด/ปิดการแสดงผลชั้นบรรยากาศเมฆ 3 มิติ</span></div>
+              <span class="imp-switch"><input id="imp-set-chk-clouds" type="checkbox" checked /><i></i></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="imp-set-group imp-only-ctrl">
+          <div class="imp-slider-card">
+            <div class="imp-slider-head"><span>แรงสั่นสะเทือนกล้อง (Screen Shake)</span><span class="imp-slider-val" id="imp-set-val-shake">100%</span></div>
+            <input id="imp-set-sl-shake" class="imp-range" type="range" min="0" max="200" value="100" />
+          </div>
+          <div class="imp-slider-card">
+            <div class="imp-slider-head"><span>ความจ้าแฟลชระเบิด (Exposure Flash)</span><span class="imp-slider-val" id="imp-set-val-flash">100%</span></div>
+            <input id="imp-set-sl-flash" class="imp-range" type="range" min="0" max="200" value="100" />
           </div>
           <div class="imp-switch-list">
             <label class="imp-switch-row">
@@ -633,20 +661,20 @@
             <div class="imp-slider-head"><span>ระดับเสียงหลัก (Master Volume)</span><span class="imp-slider-val" id="imp-set-val-vol">85%</span></div>
             <input id="imp-set-sl-vol" class="imp-range" type="range" min="0" max="100" value="85" />
           </div>
-          <div class="imp-slider-card">
+          <div class="imp-slider-card imp-only-ctrl">
             <div class="imp-slider-head"><span>พลังเบสแรงกระแทก (Sub-Bass Punch)</span><span class="imp-slider-val" id="imp-set-val-bass">120%</span></div>
             <input id="imp-set-sl-bass" class="imp-range" type="range" min="20" max="200" value="120" />
           </div>
           <div class="imp-switch-list">
             <label class="imp-switch-row">
-              <div class="imp-switch-text"><strong>เสียงคลิก UI อาวุธและเมนู</strong><span>ซาวด์ตอบสนองเมื่อสลับอาวุธหรือปรับตั้งค่า</span></div>
+              <div class="imp-switch-text"><strong>เสียงคลิก UI เมนูตั้งค่า</strong><span>ซาวด์ตอบสนองเมื่อปรับการตั้งค่า</span></div>
               <span class="imp-switch"><input id="imp-set-chk-uiclick" type="checkbox" checked /><i></i></span>
             </label>
           </div>
         </div>
       </div>
 
-      <!-- Physics & Destruction Sandbox Tab -->
+      <!-- Physics & Destruction Sandbox Tab (Destruction Mode Only) -->
       <div class="imp-set-pane" data-setpane="physics">
         <div class="imp-set-group">
           <div class="imp-slider-card">
@@ -672,6 +700,48 @@
               <div class="imp-switch-text"><strong>โหมดแซนด์บ็อกซ์ฟื้นฟูอัตโนมัติ</strong><span>ค่อยๆ ฟื้นฟูชีวมณฑลและอุณหภูมิโลกเมื่อเวลาผ่านไป</span></div>
               <span class="imp-switch"><input id="imp-set-chk-autoheal" type="checkbox" /><i></i></span>
             </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- Project Credits & Attribution Tab -->
+      <div class="imp-set-pane" data-setpane="credits">
+        <div class="imp-set-group">
+          <div class="imp-credits-hero">
+            <div class="imp-credits-hero-title">🌍 แบบจำลองโลก 3 มิติ โครงสร้างทางธรณีวิทยา และระบบสุริยะ</div>
+            <div class="imp-credits-hero-sub">3D Earth, Internal Geology &amp; Interactive Planetary Simulation</div>
+          </div>
+        </div>
+
+        <div class="imp-set-group">
+          <div class="imp-sec-label"><span>คณะผู้จัดทำ (Credits)</span></div>
+          <div class="imp-credits-roster">
+            <div class="imp-credit-member">
+              <span class="imp-credit-num">1</span>
+              <span class="imp-credit-name">นาย ณภัทร โสภณกุล</span>
+            </div>
+            <div class="imp-credit-member">
+              <span class="imp-credit-num">2</span>
+              <span class="imp-credit-name">นาย สุรจักษ์ สุดชาติ</span>
+            </div>
+            <div class="imp-credit-member">
+              <span class="imp-credit-num">3</span>
+              <span class="imp-credit-name">นาย รัชชานนท์ อรุณเทววิโรจน์</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="imp-set-group">
+          <div class="imp-credit-presented">
+            <span class="imp-credit-pres-kicker">Project Presentation</span>
+            <span class="imp-credit-pres-name">Presented to นาย กฤษกร มงคลสวัสดิ์</span>
+          </div>
+        </div>
+
+        <div class="imp-set-group">
+          <div class="imp-sec-label"><span>แหล่งข้อมูลวิทยาศาสตร์ (Scientific Datasets)</span></div>
+          <div class="imp-set-note">
+            NOAA ETOPO1 · UCSD/LLNL CRUST1.0 · PREM (Dziewonski &amp; Anderson, 1981) · Natural Earth 1:50m · NASA NSSDCA Fact Sheets · Three.js WebGL
           </div>
         </div>
       </div>

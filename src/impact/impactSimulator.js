@@ -207,6 +207,8 @@ export function createImpactSimulator({
   const impBtnClouds = document.getElementById('imp-btn-clouds');
 
   // Settings Modal Controls
+  const elSetKicker = document.getElementById('imp-settings-kicker');
+  const elSetHeading = document.getElementById('imp-settings-heading');
   const elLpPill = document.getElementById('imp-lp-pill');
   const elLpSubcontrols = document.getElementById('imp-lp-subcontrols');
   const setSlExtrude = document.getElementById('imp-set-sl-extrude');
@@ -227,6 +229,8 @@ export function createImpactSimulator({
   const setValSpin = document.getElementById('imp-set-val-spin');
   const setSlHudAlpha = document.getElementById('imp-set-sl-hudalpha');
   const setValHudAlpha = document.getElementById('imp-set-val-hudalpha');
+  const setChkAutoRotate = document.getElementById('imp-set-chk-autorotate');
+  const setChkClouds = document.getElementById('imp-set-chk-clouds');
   const setChkAutoSlow = document.getElementById('imp-set-chk-autoslow');
   const setSlVol = document.getElementById('imp-set-sl-vol');
   const setValVol = document.getElementById('imp-set-val-vol');
@@ -243,16 +247,29 @@ export function createImpactSimulator({
 
   function applySettingsToEngine() {
     if (setLowPolyMode) {
-      setLowPolyMode(isActive && cfg.lowPolyMode, {
+      setLowPolyMode(cfg.lowPolyMode, {
         subdiv: cfg.lowPolySubdiv,
         extrusion: cfg.lowPolyExtrude
       });
     }
     document.documentElement.style.setProperty('--imp-hud-alpha', cfg.hudAlpha.toFixed(2));
+    document.documentElement.style.setProperty('--main-hud-alpha', clamp01(cfg.hudAlpha + 0.14).toFixed(2));
     effects.syncCraterUniforms();
   }
 
   function syncSettingsUI() {
+    if (elSetKicker) {
+      elSetKicker.textContent = isActive
+        ? 'SYSTEM CONFIGURATION // DESTRUCTION SUITE'
+        : 'SYSTEM CONFIGURATION // DISPLAY & CREDITS';
+      elSetKicker.style.color = isActive ? '#a78bfa' : '#38bdf8';
+    }
+    if (elSetHeading) {
+      elSetHeading.textContent = isActive
+        ? '⚙️ ตั้งค่าโหมดทำลายล้าง (Settings)'
+        : '⚙️ ตั้งค่าระบบและผู้จัดทำ (Settings & Credits)';
+    }
+
     document.querySelectorAll('#imp-set-graphic-row .imp-seg-btn').forEach((b) => {
       b.classList.toggle('active', (b.dataset.gmode === 'lowpoly') === cfg.lowPolyMode);
     });
@@ -293,6 +310,8 @@ export function createImpactSimulator({
     if (setValSpin) setValSpin.textContent = `${cfg.rotSpeedMult.toFixed(2)}×`;
     if (setSlHudAlpha) setSlHudAlpha.value = Math.round(cfg.hudAlpha * 100);
     if (setValHudAlpha) setValHudAlpha.textContent = `${Math.round(cfg.hudAlpha * 100)}%`;
+    if (setChkAutoRotate) setChkAutoRotate.checked = state.autoRotate;
+    if (setChkClouds) setChkClouds.checked = state.cloudsEnabled;
     if (setChkAutoSlow) setChkAutoSlow.checked = cfg.autoSlowMo;
 
     if (setSlVol) setSlVol.value = Math.round(cfg.masterVol * 100);
@@ -1403,6 +1422,7 @@ export function createImpactSimulator({
     impBtnClouds.classList.toggle('active', state.cloudsEnabled);
     impBtnFollow?.classList.toggle('active', followTarget);
     applySettingsToEngine();
+    syncSettingsUI();
     audio.playUnlockChime();
     showToast('☄️ SOLAR SMASH DESTRUCTION MODE // PROJECT IMPACTOR');
   }
@@ -1417,12 +1437,13 @@ export function createImpactSimulator({
     exposureBoost = 0;
     audio.stopBeamLoop();
     effects.setOrbitalBeam(null, 'laser', 1, false);
-    if (setLowPolyMode) setLowPolyMode(false);
     impBtnFollow?.classList.remove('active');
     document.body.classList.remove(
       'impact-mode', 'imp-open-lab', 'imp-open-tel',
       'imp-open-settings', 'imp-lab-collapsed', 'imp-tel-collapsed'
     );
+    applySettingsToEngine();
+    syncSettingsUI();
     effects.hidePreview();
     renderer.domElement.style.cursor = 'grab';
     showToast('กลับสู่โหมดสำรวจโครงสร้างโลกปกติ');
@@ -1605,39 +1626,51 @@ export function createImpactSimulator({
   });
 
   // ==================== SETTINGS COMMAND CENTER BINDINGS ====================
+  let activeSettingsTab = 'graphics';
+  function setSettingsTab(tabId) {
+    const resolved = (!isActive && tabId === 'physics') ? 'graphics' : tabId;
+    activeSettingsTab = resolved;
+    document.querySelectorAll('#imp-set-tabs .imp-set-tab').forEach((b) => {
+      b.classList.toggle('active', b.dataset.settab === resolved);
+    });
+    document.querySelectorAll('#impact-settings-modal .imp-set-pane').forEach((p) => {
+      p.classList.toggle('active', p.dataset.setpane === resolved);
+    });
+  }
+
   function openSettings() {
-    audio.playUiClick(820);
+    if (isActive) audio.playUiClick(820);
     document.body.classList.remove('imp-open-lab', 'imp-open-tel');
+    if (!isActive && activeSettingsTab === 'physics') setSettingsTab('graphics');
     document.body.classList.add('imp-open-settings');
     syncSettingsUI();
   }
   function closeSettings() {
-    audio.playUiClick(680);
+    if (isActive) audio.playUiClick(680);
     document.body.classList.remove('imp-open-settings');
   }
 
-  document.getElementById('imp-btn-settings')?.addEventListener('click', () => {
+  function toggleSettings() {
     if (document.body.classList.contains('imp-open-settings')) closeSettings();
     else openSettings();
-  });
+  }
+
+  document.getElementById('imp-btn-settings')?.addEventListener('click', toggleSettings);
+  document.getElementById('btn-main-settings')?.addEventListener('click', toggleSettings);
   document.getElementById('imp-btn-close-settings')?.addEventListener('click', closeSettings);
   document.getElementById('imp-btn-done-settings')?.addEventListener('click', closeSettings);
   document.getElementById('impact-settings-backdrop')?.addEventListener('click', closeSettings);
 
   document.querySelectorAll('#imp-set-tabs .imp-set-tab').forEach((btn) => {
     btn.addEventListener('click', () => {
-      audio.playUiClick(740);
-      const t = btn.dataset.settab;
-      document.querySelectorAll('#imp-set-tabs .imp-set-tab').forEach((b) => b.classList.toggle('active', b === btn));
-      document.querySelectorAll('#impact-settings-modal .imp-set-pane').forEach((p) => {
-        p.classList.toggle('active', p.dataset.setpane === t);
-      });
+      if (isActive) audio.playUiClick(740);
+      setSettingsTab(btn.dataset.settab);
     });
   });
 
   document.querySelectorAll('#imp-set-graphic-row .imp-seg-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
-      audio.playUiClick(880);
+      if (isActive) audio.playUiClick(880);
       cfg.lowPolyMode = btn.dataset.gmode === 'lowpoly';
       applySettingsToEngine();
       syncSettingsUI();
@@ -1646,7 +1679,7 @@ export function createImpactSimulator({
 
   document.querySelectorAll('#imp-set-lp-detail .imp-seg-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
-      audio.playUiClick(780);
+      if (isActive) audio.playUiClick(780);
       cfg.lowPolySubdiv = Number(btn.dataset.lpsub);
       applySettingsToEngine();
       syncSettingsUI();
@@ -1661,7 +1694,7 @@ export function createImpactSimulator({
 
   document.querySelectorAll('#imp-set-particles .imp-seg-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
-      audio.playUiClick(760);
+      if (isActive) audio.playUiClick(760);
       cfg.particleScale = Number(btn.dataset.pscale);
       syncSettingsUI();
     });
@@ -1687,7 +1720,7 @@ export function createImpactSimulator({
 
   document.querySelectorAll('#imp-set-cool .imp-seg-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
-      audio.playUiClick(760);
+      if (isActive) audio.playUiClick(760);
       cfg.craterCoolMult = Number(btn.dataset.cool);
       syncSettingsUI();
     });
@@ -1699,11 +1732,27 @@ export function createImpactSimulator({
   setSlHudAlpha?.addEventListener('input', () => {
     cfg.hudAlpha = Number(setSlHudAlpha.value) / 100;
     document.documentElement.style.setProperty('--imp-hud-alpha', cfg.hudAlpha.toFixed(2));
+    document.documentElement.style.setProperty('--main-hud-alpha', clamp01(cfg.hudAlpha + 0.14).toFixed(2));
     syncSettingsUI();
+  });
+  setChkAutoRotate?.addEventListener('change', () => {
+    state.autoRotate = setChkAutoRotate.checked;
+    state.userAutoRotateOverride = state.autoRotate;
+    btnAutoRotate?.classList.toggle('active', state.autoRotate);
+    impBtnSpin?.classList.toggle('active', state.autoRotate);
+  });
+  setChkClouds?.addEventListener('change', () => {
+    state.cloudsEnabled = setChkClouds.checked;
+    btnClouds?.classList.toggle('active', state.cloudsEnabled);
+    impBtnClouds?.classList.toggle('active', state.cloudsEnabled);
   });
   setChkAutoSlow?.addEventListener('change', () => { cfg.autoSlowMo = setChkAutoSlow.checked; });
 
-  setSlVol?.addEventListener('input', () => { cfg.masterVol = Number(setSlVol.value) / 100; audio.ensureAudio(); syncSettingsUI(); });
+  setSlVol?.addEventListener('input', () => {
+    cfg.masterVol = Number(setSlVol.value) / 100;
+    if (isActive) audio.ensureAudio();
+    syncSettingsUI();
+  });
   setSlBass?.addEventListener('input', () => { cfg.bassBoost = Number(setSlBass.value) / 100; syncSettingsUI(); });
   setChkUiClick?.addEventListener('change', () => { cfg.uiClicks = setChkUiClick.checked; });
 
@@ -1721,7 +1770,7 @@ export function createImpactSimulator({
 
   document.querySelectorAll('#imp-set-biores .imp-seg-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
-      audio.playUiClick(760);
+      if (isActive) audio.playUiClick(760);
       cfg.bioResilience = Number(btn.dataset.biores);
       syncSettingsUI();
     });
@@ -1729,12 +1778,12 @@ export function createImpactSimulator({
   setChkAutoHeal?.addEventListener('change', () => { cfg.autoHeal = setChkAutoHeal.checked; });
 
   document.getElementById('imp-btn-reset-settings')?.addEventListener('click', () => {
-    audio.playUiClick(640);
+    if (isActive) audio.playUiClick(640);
     Object.assign(cfg, DEFAULT_SETTINGS);
     applySettingsToEngine();
     syncSettingsUI();
     syncParamLabels();
-    showToast('↺ คืนค่าการตั้งค่า Destruction Mode เรียบร้อยแล้ว');
+    showToast('↺ คืนค่าเริ่มต้นเรียบร้อยแล้ว');
   });
 
   // Secret Unlock Triggers (Zero visible clutter in normal mode)
@@ -1756,15 +1805,6 @@ export function createImpactSimulator({
   const konamiSeq = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a'];
   let konamiIdx = 0;
   window.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && isActive) {
-      e.preventDefault();
-      if (document.body.classList.contains('imp-open-settings')) {
-        closeSettings();
-      } else {
-        exit();
-      }
-      return;
-    }
     if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'TEXTAREA')) return;
     if (e.shiftKey && (e.key === 'A' || e.key === 'a') && !e.ctrlKey && !e.metaKey) {
       e.preventDefault();
@@ -1800,6 +1840,7 @@ export function createImpactSimulator({
 
   return {
     get isActive() { return isActive; },
+    get isSettingsOpen() { return document.body.classList.contains('imp-open-settings'); },
     get timeScale() { return cfg.timeScale; },
     get rotSpeedMult() { return cfg.rotSpeedMult; },
     get shakeOffset() { return shakeOffset; },
@@ -1807,6 +1848,8 @@ export function createImpactSimulator({
     get isBeamActive() { return beamStrokeActive; },
     enter,
     exit,
+    openSettings,
+    closeSettings,
     update,
     handlePointerDown(ray) {
       if (!isActive) return false;

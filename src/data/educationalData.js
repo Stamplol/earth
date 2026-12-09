@@ -130,6 +130,16 @@ export const DATA_SOURCES_HTML = `
   </ul>
 `;
 
+export const PROJECT_CREDITS_HTML = `
+  <div class="credits-title">คณะผู้จัดทำ (Credits)</div>
+  <ul class="credits-list">
+    <li>นาย ณภัทร โสภณกุล</li>
+    <li>นาย สุรจักษ์ สุดชาติ</li>
+    <li>นาย รัชชานนท์ อรุณเทววิโรจน์</li>
+  </ul>
+  <div class="credits-presented">Presented to นาย กฤษกร มงคลสวัสดิ์</div>
+`;
+
 // Official NASA NSSDCA Fact Sheet Dataset for Solar System + Procedural 3D Configs
 export const SOLAR_SYSTEM_BODIES = {
   solar_system: {

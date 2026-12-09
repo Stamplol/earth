@@ -870,46 +870,6 @@ body.mode-orrery .dock-orrery-only {
   font-weight: 500;
 }
 
-/* Project Credits Card in Main Inspector Drawer */
-.credits-card {
-  padding: 10px 11px;
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  border-left: 2px solid #f59e0b;
-  background: rgba(18, 22, 34, 0.52);
-  border-radius: 2px;
-}
-
-.credits-title {
-  font-family: var(--font-display);
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: #fbbf24;
-  margin-bottom: 6px;
-}
-
-.credits-list {
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-
-.credits-list li {
-  font-size: 0.73rem;
-  line-height: 1.48;
-  color: var(--text-primary);
-}
-
-.credits-presented {
-  margin-top: 7px;
-  padding-top: 6px;
-  border-top: 1px solid rgba(251, 191, 36, 0.22);
-  font-family: var(--font-display);
-  font-size: 0.74rem;
-  font-weight: 600;
-  color: #fde68a;
-}
-
 /* Quick status pill when lazily baking high-res planet textures */
 #planet-bake-toast {
   position: fixed;
@@ -1341,9 +1301,5 @@ body.mode-orrery .dock-orrery-only {
 
   #sources-card {
     order: 6;
-  }
-
-  #credits-card {
-    order: 7;
   }
 }

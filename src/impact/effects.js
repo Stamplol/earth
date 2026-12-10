@@ -1123,98 +1123,108 @@ export function createImpactEffects({
     }
   }
 
+  const R_EARTH_SQ = R_EARTH_M * R_EARTH_M;
+
   function updateEjecta(dtReal, dtSim) {
     let anyAlive = false;
-    const gravMult = Math.max(0.05, cfg.gravityMult ?? 1.0);
-    for (let i = 0; i < MAX_EJECTA; i++) {
-      const ep = ejectaPool[i];
-      const idx = i * 3;
-      if (!ep.alive) {
-        ejectaPos[idx] = 0; ejectaPos[idx + 1] = 0; ejectaPos[idx + 2] = 0;
-        ejectaCol[idx] = 0; ejectaCol[idx + 1] = 0; ejectaCol[idx + 2] = 0;
-        continue;
-      }
-      ep.age += dtReal;
-      if (ep.age >= ep.maxAge) {
-        ep.alive = false;
-        continue;
-      }
-      if (ep.useGravity) {
-        const r2 = ep.rx * ep.rx + ep.ry * ep.ry + ep.rz * ep.rz;
-        const r = Math.sqrt(r2);
-        if (cfg.useGravity && r > 1e5) {
-          const gScale = (-MU_EARTH * gravMult) / (r2 * r);
-          ep.vx += gScale * ep.rx * dtSim;
-          ep.vy += gScale * ep.ry * dtSim;
-          ep.vz += gScale * ep.rz * dtSim;
+    let activeShards = 0;
+
+    if (ejectaPoints.visible || ejectaPool.some((p) => p.alive)) {
+      const gravMult = Math.max(0.05, cfg.gravityMult ?? 1.0);
+      for (let i = 0; i < MAX_EJECTA; i++) {
+        const ep = ejectaPool[i];
+        const idx = i * 3;
+        if (!ep.alive) {
+          if (ejectaCol[idx] !== 0 || ejectaCol[idx + 1] !== 0 || ejectaCol[idx + 2] !== 0) {
+            ejectaPos[idx] = 0; ejectaPos[idx + 1] = 0; ejectaPos[idx + 2] = 0;
+            ejectaCol[idx] = 0; ejectaCol[idx + 1] = 0; ejectaCol[idx + 2] = 0;
+          }
+          continue;
         }
-      }
-      ep.rx += ep.vx * dtSim;
-      ep.ry += ep.vy * dtSim;
-      ep.rz += ep.vz * dtSim;
+        ep.age += dtReal;
+        if (ep.age >= ep.maxAge) {
+          ep.alive = false;
+          ejectaCol[idx] = 0; ejectaCol[idx + 1] = 0; ejectaCol[idx + 2] = 0;
+          continue;
+        }
+        if (ep.useGravity) {
+          const r2 = ep.rx * ep.rx + ep.ry * ep.ry + ep.rz * ep.rz;
+          if (cfg.useGravity && r2 > 1e10) {
+            const r = Math.sqrt(r2);
+            const gScale = (-MU_EARTH * gravMult) / (r2 * r);
+            ep.vx += gScale * ep.rx * dtSim;
+            ep.vy += gScale * ep.ry * dtSim;
+            ep.vz += gScale * ep.rz * dtSim;
+          }
+        }
+        ep.rx += ep.vx * dtSim;
+        ep.ry += ep.vy * dtSim;
+        ep.rz += ep.vz * dtSim;
 
-      if (ep.useGravity && Math.hypot(ep.rx, ep.ry, ep.rz) < R_EARTH_M) {
-        ep.alive = false;
-        continue;
-      }
+        if (ep.useGravity && (ep.rx * ep.rx + ep.ry * ep.ry + ep.rz * ep.rz) < R_EARTH_SQ) {
+          ep.alive = false;
+          ejectaCol[idx] = 0; ejectaCol[idx + 1] = 0; ejectaCol[idx + 2] = 0;
+          continue;
+        }
 
-      anyAlive = true;
-      const fade = Math.pow(1.0 - ep.age / ep.maxAge, 1.35);
-      ejectaPos[idx]     = ep.rx * SCENE_PER_M;
-      ejectaPos[idx + 1] = ep.ry * SCENE_PER_M;
-      ejectaPos[idx + 2] = ep.rz * SCENE_PER_M;
-      ejectaCol[idx]     = ep.r * fade;
-      ejectaCol[idx + 1] = ep.g * fade;
-      ejectaCol[idx + 2] = ep.b * fade;
-    }
-    ejectaPoints.visible = anyAlive;
-    if (anyAlive) {
+        anyAlive = true;
+        const fade = Math.pow(1.0 - ep.age / ep.maxAge, 1.35);
+        ejectaPos[idx]     = ep.rx * SCENE_PER_M;
+        ejectaPos[idx + 1] = ep.ry * SCENE_PER_M;
+        ejectaPos[idx + 2] = ep.rz * SCENE_PER_M;
+        ejectaCol[idx]     = ep.r * fade;
+        ejectaCol[idx + 1] = ep.g * fade;
+        ejectaCol[idx + 2] = ep.b * fade;
+      }
+      ejectaPoints.visible = anyAlive;
       ejectaGeo.attributes.position.needsUpdate = true;
       ejectaGeo.attributes.color.needsUpdate = true;
     }
 
     // Update 3D Crustal Ejecta Boulders
-    let activeShards = 0;
-    for (let i = 0; i < MAX_SHARDS; i++) {
-      const sh = shardPool[i];
-      if (!sh.alive) continue;
-      sh.age += dtReal;
-      if (sh.age >= sh.maxAge) {
-        sh.alive = false;
-        continue;
-      }
-      const r2 = sh.rx * sh.rx + sh.ry * sh.ry + sh.rz * sh.rz;
-      const r = Math.sqrt(r2);
-      if (cfg.useGravity && r > 1e5) {
-        const gScale = (-MU_EARTH * gravMult) / (r2 * r);
-        sh.vx += gScale * sh.rx * dtSim;
-        sh.vy += gScale * sh.ry * dtSim;
-        sh.vz += gScale * sh.rz * dtSim;
-      }
-      sh.rx += sh.vx * dtSim;
-      sh.ry += sh.vy * dtSim;
-      sh.rz += sh.vz * dtSim;
-      if (Math.hypot(sh.rx, sh.ry, sh.rz) < R_EARTH_M) {
-        sh.alive = false;
-        continue;
-      }
+    if (shardInst.count > 0 || shardPool.some((s) => s.alive)) {
+      const gravMult = Math.max(0.05, cfg.gravityMult ?? 1.0);
+      for (let i = 0; i < MAX_SHARDS; i++) {
+        const sh = shardPool[i];
+        if (!sh.alive) continue;
+        sh.age += dtReal;
+        if (sh.age >= sh.maxAge) {
+          sh.alive = false;
+          continue;
+        }
+        const r2 = sh.rx * sh.rx + sh.ry * sh.ry + sh.rz * sh.rz;
+        if (cfg.useGravity && r2 > 1e10) {
+          const r = Math.sqrt(r2);
+          const gScale = (-MU_EARTH * gravMult) / (r2 * r);
+          sh.vx += gScale * sh.rx * dtSim;
+          sh.vy += gScale * sh.ry * dtSim;
+          sh.vz += gScale * sh.rz * dtSim;
+        }
+        sh.rx += sh.vx * dtSim;
+        sh.ry += sh.vy * dtSim;
+        sh.rz += sh.vz * dtSim;
+        if ((sh.rx * sh.rx + sh.ry * sh.ry + sh.rz * sh.rz) < R_EARTH_SQ) {
+          sh.alive = false;
+          continue;
+        }
 
-      const fade = 1.0 - (sh.age / sh.maxAge) * 0.7;
-      _shardDummy.position.set(sh.rx * SCENE_PER_M, sh.ry * SCENE_PER_M, sh.rz * SCENE_PER_M);
-      sh.rotX += dtReal * sh.rotSpeed;
-      sh.rotY += dtReal * sh.rotSpeed * 0.7;
-      _shardDummy.rotation.set(sh.rotX, sh.rotY, 0);
-      _shardDummy.scale.setScalar(sh.scale * fade);
-      _shardDummy.updateMatrix();
-      shardInst.setMatrixAt(activeShards, _shardDummy.matrix);
-      _shardColor.setHex(sh.colHex).multiplyScalar(0.5 + fade);
-      shardInst.setColorAt(activeShards, _shardColor);
-      activeShards++;
-    }
-    shardInst.count = activeShards;
-    if (activeShards > 0) {
-      shardInst.instanceMatrix.needsUpdate = true;
-      if (shardInst.instanceColor) shardInst.instanceColor.needsUpdate = true;
+        const fade = 1.0 - (sh.age / sh.maxAge) * 0.7;
+        _shardDummy.position.set(sh.rx * SCENE_PER_M, sh.ry * SCENE_PER_M, sh.rz * SCENE_PER_M);
+        sh.rotX += dtReal * sh.rotSpeed;
+        sh.rotY += dtReal * sh.rotSpeed * 0.7;
+        _shardDummy.rotation.set(sh.rotX, sh.rotY, 0);
+        _shardDummy.scale.setScalar(sh.scale * fade);
+        _shardDummy.updateMatrix();
+        shardInst.setMatrixAt(activeShards, _shardDummy.matrix);
+        _shardColor.setHex(sh.colHex).multiplyScalar(0.5 + fade);
+        shardInst.setColorAt(activeShards, _shardColor);
+        activeShards++;
+      }
+      shardInst.count = activeShards;
+      if (activeShards > 0) {
+        shardInst.instanceMatrix.needsUpdate = true;
+        if (shardInst.instanceColor) shardInst.instanceColor.needsUpdate = true;
+      }
     }
   }
 

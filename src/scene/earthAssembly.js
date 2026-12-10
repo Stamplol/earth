@@ -110,7 +110,7 @@ export function createEarthAssembly({
   };
 
   const earthMoonMesh = new THREE.Mesh(
-    new THREE.SphereGeometry(0.46, 64, 48),
+    new THREE.SphereGeometry(0.46, 48, 32),
     moonMat
   );
   earthMoonMesh.position.set(8.6, 0, 0);

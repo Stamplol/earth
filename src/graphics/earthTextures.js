@@ -346,7 +346,6 @@ export async function generateAllProceduralTextures(onProgress) {
 
         const etopoKm = sampleAlignedGrid(sciGrids.elevKm, sgW, sgH, u, vCanvas);
         const etopoMohoKm = sampleAlignedGrid(sciGrids.mohoKm, sgW, sgH, u, vCanvas);
-        const etopoIceKm = sampleAlignedGrid(sciGrids.iceKm, sgW, sgH, u, vCanvas);
 
         if (baseSdf < -2.2 && iceVal < 0.08) {
           // Open Ocean: Blend genuine NOAA ETOPO1 Bathymetry (mid-ocean ridges, seamounts, abyssal plains)
@@ -412,6 +411,7 @@ export async function generateAllProceduralTextures(onProgress) {
 
           if (coastPerturbed > 0 || onIceShelf) {
             isLandFinal = coastPerturbed > 0;
+            const etopoIceKm = sampleAlignedGrid(sciGrids.iceKm, sgW, sgH, u, vCanvas);
             const mtnRaw = sampleBilinearGrid(mtnField, mW, mH, u, vCanvas);
             const inland = smoothstep(0.0, 6.0, Math.max(0, coastPerturbed));
 
@@ -547,17 +547,17 @@ export async function generateAllProceduralTextures(onProgress) {
 
             // Procedural Night-Side City Lights
             if (isLandFinal && iceCover < 0.25 && absLat < 63 && elevation < 0.34 && effArid < 0.68) {
-              const coastalAff = smoothstep(4.8, 0.08, coastPerturbed) * 0.68 + 0.32;
-              const eu = Math.exp(-((lon - 12) ** 2 / 340 + (lat - 49) ** 2 / 95));
-              const asiaE = Math.exp(-((lon - 117) ** 2 / 360 + (lat - 34) ** 2 / 145));
-              const asiaS = Math.exp(-((lon - 79) ** 2 / 150 + (lat - 23) ** 2 / 120));
-              const seaPop = Math.exp(-((lon - 105) ** 2 / 170 + (lat - 9) ** 2 / 135));
-              const naE = Math.exp(-((lon + 82) ** 2 / 260 + (lat - 37) ** 2 / 115));
-              const saE = Math.exp(-((lon + 46) ** 2 / 120 + (lat + 22) ** 2 / 90));
-              const regionalHub = Math.min(1.0, 0.18 + (eu + asiaE + asiaS + seaPop + naE + saE + nileGreen * 1.6) * 1.25);
-
               const cluster = noiseCity.fbm(sx * 26.0, sy * 26.0, sz * 26.0, 2) * 0.5 + 0.5;
               if (cluster > 0.43) {
+                const coastalAff = smoothstep(4.8, 0.08, coastPerturbed) * 0.68 + 0.32;
+                const eu = Math.exp(-((lon - 12) ** 2 / 340 + (lat - 49) ** 2 / 95));
+                const asiaE = Math.exp(-((lon - 117) ** 2 / 360 + (lat - 34) ** 2 / 145));
+                const asiaS = Math.exp(-((lon - 79) ** 2 / 150 + (lat - 23) ** 2 / 120));
+                const seaPop = Math.exp(-((lon - 105) ** 2 / 170 + (lat - 9) ** 2 / 135));
+                const naE = Math.exp(-((lon + 82) ** 2 / 260 + (lat - 37) ** 2 / 115));
+                const saE = Math.exp(-((lon + 46) ** 2 / 120 + (lat + 22) ** 2 / 90));
+                const regionalHub = Math.min(1.0, 0.18 + (eu + asiaE + asiaS + seaPop + naE + saE + nileGreen * 1.6) * 1.25);
+
                 const filaments = 1.0 - Math.abs(noiseA.noise(sx * 76.0, sy * 76.0, sz * 76.0));
                 const pinpoints = Math.max(0, noiseCity.noise(sx * 210.0, sy * 210.0, sz * 210.0));
                 const rawLight = regionalHub * coastalAff * latHab * smoothstep(0.45, 0.77, cluster) *
@@ -732,6 +732,14 @@ export async function generateAllProceduralTextures(onProgress) {
     };
   });
 
+  const jetLatLUT = new Float32Array(cW);
+  const itczLatLUT = new Float32Array(cW);
+  for (let x = 0; x < cW; x++) {
+    const lonRad = (lonLUT[x] * Math.PI) / 180;
+    jetLatLUT[x] = 47.0 + Math.sin(lonRad * 4.0 + 0.5) * 6.8 + Math.cos(lonRad * 7.0 - 1.2) * 3.0;
+    itczLatLUT[x] = 3.2 + Math.sin(lonRad * 2.0 + 0.3) * 5.0 + Math.cos(lonRad * 5.0 - 0.7) * 2.1;
+  }
+
   const cChunk = 128;
   for (let yStart = 0; yStart < cH; yStart += cChunk) {
     const yEnd = Math.min(cH, yStart + cChunk);
@@ -752,22 +760,25 @@ export async function generateAllProceduralTextures(onProgress) {
       for (let x = 0; x < cW; x++) {
         const u = x / cW;
         const lon = lonLUT[x];
-        const lonRad = (lon * Math.PI) / 180;
         const sx = cosPhiLUT[x] * sinT;
         const sy = cosT;
         const sz = sinPhiLUT[x] * sinT;
 
         // Rossby Jet Stream & ITCZ convective belt
-        const jetLat = 47.0 + Math.sin(lonRad * 4.0 + 0.5) * 6.8 + Math.cos(lonRad * 7.0 - 1.2) * 3.0;
-        const itczLat = 3.2 + Math.sin(lonRad * 2.0 + 0.3) * 5.0 + Math.cos(lonRad * 5.0 - 0.7) * 2.1;
+        const jetLat = jetLatLUT[x];
+        const itczLat = itczLatLUT[x];
         const itczBand = Math.exp(-((lat - itczLat) ** 2) / 48.0);
         const frontalBelt = Math.exp(-((absLat - jetLat) ** 2) / 160.0);
 
         // Cold-current marine stratocumulus offshore California, Peru, Namibia, Canary
-        const scCal = Math.exp(-(((lon + 125) ** 2) / 145 + ((lat - 24) ** 2) / 60));
-        const scPer = Math.exp(-(((lon + 84) ** 2) / 145 + ((lat + 15) ** 2) / 62));
-        const scNam = Math.exp(-(((lon - 6) ** 2) / 115 + ((lat + 20) ** 2) / 56));
-        const scCan = Math.exp(-(((lon + 22) ** 2) / 95 + ((lat - 24) ** 2) / 48));
+        const scCal = (lon > -165 && lon < -85 && lat > 0 && lat < 48)
+          ? Math.exp(-(((lon + 125) ** 2) / 145 + ((lat - 24) ** 2) / 60)) : 0;
+        const scPer = (lon > -124 && lon < -44 && lat > -39 && lat < 9)
+          ? Math.exp(-(((lon + 84) ** 2) / 145 + ((lat + 15) ** 2) / 62)) : 0;
+        const scNam = (lon > -30 && lon < 42 && lat > -44 && lat < 4)
+          ? Math.exp(-(((lon - 6) ** 2) / 115 + ((lat + 20) ** 2) / 56)) : 0;
+        const scCan = (lon > -54 && lon < 10 && lat > 2 && lat < 46)
+          ? Math.exp(-(((lon + 22) ** 2) / 95 + ((lat - 24) ** 2) / 48)) : 0;
         const stratDeck = Math.max(scCal, scPer, scNam, scCan) * 0.48;
 
         const aridHere = sampleBilinearGrid(aridMask, mW, mH, u, vC);

@@ -131,6 +131,8 @@ export function createImpactSimulator({
   const beamWorldPt = new THREE.Vector3();
   const _zAxis = new THREE.Vector3(0, 0, 1);
   const _velDirTmp = new THREE.Vector3();
+  const _mirvDirTmp = new THREE.Vector3();
+  const _mirvLookTmp = new THREE.Vector3();
   const _qInvTmp = new THREE.Quaternion();
   const _camTargetTmp = new THREE.Vector3();
   const _zeroVec = new THREE.Vector3(0, 0, 0);
@@ -1269,11 +1271,11 @@ export function createImpactSimulator({
           continue;
         }
         toTgt.normalize();
-        const curDir = m.vel.clone().normalize().lerp(toTgt, 1 - Math.exp(-5.5 * dtM)).normalize();
+        const curDir = _mirvDirTmp.copy(m.vel).normalize().lerp(toTgt, 1 - Math.exp(-5.5 * dtM)).normalize();
         m.vel.copy(curDir).multiplyScalar(m.speed);
         m.pos.addScaledVector(m.vel, dtM);
         m.grp.position.copy(m.pos);
-        m.grp.lookAt(m.pos.clone().add(m.vel));
+        m.grp.lookAt(_mirvLookTmp.copy(m.pos).add(m.vel));
 
         const buf = m.trailBuf, colBuf = m.trailColBuf, maxPts = buf.length / 3;
         buf.copyWithin(0, 3);

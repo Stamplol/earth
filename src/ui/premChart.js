@@ -68,16 +68,21 @@ export function drawPremProfileChart(activeLayerId) {
   plotCurve(2, yVel, '#fb7185'); // Vs km/s (note exact 0 drop in Outer Core!)
   plotCurve(1, yVel, '#38bdf8'); // Vp km/s
 
-  ctx.fillStyle = '#8b95a5';
-  ctx.font = '10px sans-serif';
+  ctx.fillStyle = '#7d8ea6';
+  ctx.font = '9.5px sans-serif';
   ctx.textAlign = 'left';
   ctx.fillText('0', padL, ch - 5);
   ctx.textAlign = 'center';
   ctx.fillText('670', xOf(670), ch - 5);
   ctx.fillText('CMB 2,891', xOf(2891), ch - 5);
-  ctx.fillText('5,150', xOf(5149.5), ch - 5);
+  const kmLabel = '6,371 km';
+  const icbLabel = '5,150';
+  const kmWidth = ctx.measureText(kmLabel).width;
+  const icbHalf = ctx.measureText(icbLabel).width * 0.5;
+  const icbX = Math.min(xOf(5149.5), cw - padR - kmWidth - icbHalf - 8);
+  ctx.fillText(icbLabel, icbX, ch - 5);
   ctx.textAlign = 'right';
-  ctx.fillText('6,371 km', cw - padR, ch - 5);
+  ctx.fillText(kmLabel, cw - padR, ch - 5);
 
   ctx.fillStyle = '#38bdf8';
   ctx.textAlign = 'right';

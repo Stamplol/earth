@@ -1,14 +1,16 @@
 :root {
   --bg-space: #03060c;
-  --panel-bg: rgba(11, 15, 22, var(--main-hud-alpha, 0.88));
-  --panel-bg-alt: rgba(16, 21, 31, calc(var(--main-hud-alpha, 0.88) + 0.04));
-  --panel-border: rgba(255, 255, 255, 0.12);
-  --panel-border-strong: rgba(255, 255, 255, 0.22);
-  --text-primary: #eef2f7;
-  --text-secondary: #bcc6d4;
-  --text-muted: #7d8898;
-  --accent-blue: #3b9eff;
-  --layer-color: #3b9eff;
+  --panel-bg: rgba(8, 13, 22, var(--main-hud-alpha, 0.80));
+  --panel-bg-alt: rgba(10, 16, 28, calc(var(--main-hud-alpha, 0.80) + 0.08));
+  --panel-border: rgba(210, 226, 250, 0.11);
+  --panel-border-strong: rgba(210, 226, 250, 0.22);
+  --panel-rim: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --panel-shadow: 0 14px 36px rgba(0, 0, 0, 0.50);
+  --text-primary: #f1f5f9;
+  --text-secondary: #c0ccdd;
+  --text-muted: #7d8ea6;
+  --accent-blue: #38bdf8;
+  --layer-color: #38bdf8;
   --font-display: 'Prompt', 'Noto Sans Thai', 'Loma', 'Thonburi', system-ui, -apple-system, sans-serif;
   --font-body: 'Noto Sans Thai', 'Prompt', 'Loma', 'Thonburi', system-ui, -apple-system, sans-serif;
   --drawer-width: 372px;
@@ -18,6 +20,13 @@
   box-sizing: border-box;
   margin: 0;
   padding: 0;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible {
+  outline: 1.5px solid rgba(56, 189, 248, 0.85);
+  outline-offset: 2px;
 }
 
 html, body {
@@ -47,13 +56,14 @@ html, body {
 
 .sim-panel {
   background: var(--panel-bg);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(18px) saturate(135%);
+  -webkit-backdrop-filter: blur(18px) saturate(135%);
   border: 1px solid var(--panel-border);
-  border-radius: 3px;
+  box-shadow: var(--panel-shadow), var(--panel-rim);
+  border-radius: 12px;
 }
 
-/* Top-Left Universe Sandbox Telemetry Strip */
+/* Top-Left Planetary Instrument Telemetry Strip */
 #hud-top-left {
   position: fixed;
   top: 12px;
@@ -66,13 +76,14 @@ html, body {
   display: inline-flex;
   flex-direction: column;
   gap: 2px;
-  padding: 7px 12px;
-  border-left: 2px solid var(--accent-blue);
-  background: rgba(9, 13, 20, 0.72);
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
-  border-right: 1px solid rgba(255, 255, 255, 0.08);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 2px;
+  padding: 8px 13px;
+  background: var(--panel-bg);
+  backdrop-filter: blur(18px) saturate(135%);
+  -webkit-backdrop-filter: blur(18px) saturate(135%);
+  border: 1px solid var(--panel-border);
+  border-left: 2.5px solid var(--accent-blue);
+  border-radius: 10px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.44), var(--panel-rim);
   pointer-events: auto;
 }
 
@@ -80,22 +91,22 @@ html, body {
   font-family: var(--font-display);
   font-size: 0.88rem;
   font-weight: 600;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.015em;
   color: var(--text-primary);
-  line-height: 1.2;
+  line-height: 1.24;
 }
 
 .sim-telemetry {
-  font-size: 0.7rem;
+  font-size: 0.71rem;
   font-variant-numeric: tabular-nums;
   color: var(--text-muted);
-  letter-spacing: 0.03em;
+  letter-spacing: 0.02em;
 }
 
-/* Quiet Bottom Prompt (No pulsing dots or capsules) */
+/* Quiet Bottom Prompt */
 #hint-banner {
   position: fixed;
-  bottom: 68px;
+  bottom: 64px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 18;
@@ -103,7 +114,7 @@ html, body {
   color: rgba(226, 232, 240, 0.72);
   letter-spacing: 0.01em;
   white-space: nowrap;
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9);
   transition: opacity 0.45s ease;
   pointer-events: none;
 }
@@ -112,15 +123,18 @@ html, body {
   opacity: 0;
 }
 
-/* Sharp Simulation Tooltip */
+/* Crisp Instrument Hover Tooltip */
 #hover-tooltip {
   position: fixed;
   z-index: 35;
   pointer-events: none;
-  padding: 5px 10px;
-  border-radius: 2px;
-  background: rgba(10, 14, 21, 0.94);
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  padding: 6px 11px;
+  border-radius: 8px;
+  background: rgba(8, 13, 22, 0.92);
+  backdrop-filter: blur(12px) saturate(135%);
+  -webkit-backdrop-filter: blur(12px) saturate(135%);
+  border: 1px solid var(--panel-border-strong);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55), var(--panel-rim);
   font-size: 0.75rem;
   font-weight: 500;
   color: var(--text-primary);
@@ -129,7 +143,7 @@ html, body {
   gap: 7px;
   opacity: 0;
   transform: translate(12px, 12px);
-  transition: opacity 0.1s ease;
+  transition: opacity 0.12s ease;
 }
 
 #hover-tooltip.visible {
@@ -139,6 +153,7 @@ html, body {
 .tooltip-swatch {
   width: 3px;
   height: 12px;
+  border-radius: 2px;
   flex-shrink: 0;
 }
 
@@ -150,13 +165,16 @@ html, body {
   transform: translateX(-50%);
   z-index: 25;
   display: flex;
-  align-items: stretch;
+  align-items: center;
+  gap: 3px;
+  padding: 3px 4px;
   max-width: calc(100vw - 24px);
   background: var(--panel-bg);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
   border: 1px solid var(--panel-border);
-  border-radius: 3px;
+  border-radius: 11px;
+  box-shadow: var(--panel-shadow), var(--panel-rim);
   transition: left 0.38s cubic-bezier(0.22, 1, 0.36, 1), bottom 0.32s ease;
 }
 
@@ -175,6 +193,7 @@ body.drawer-open .dock-sep-layers {
 .dock-group {
   display: flex;
   align-items: center;
+  gap: 2px;
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -185,7 +204,10 @@ body.drawer-open .dock-sep-layers {
 
 .dock-sep {
   width: 1px;
-  background: rgba(255, 255, 255, 0.11);
+  height: 18px;
+  align-self: center;
+  margin: 0 2px;
+  background: rgba(210, 226, 250, 0.11);
   flex-shrink: 0;
 }
 
@@ -196,10 +218,10 @@ body.drawer-open .dock-sep-layers {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  height: 36px;
-  padding: 0 9px;
+  height: 30px;
+  padding: 0 8px;
   border: none;
-  border-right: 1px solid rgba(255, 255, 255, 0.05);
+  border-radius: 7px;
   background: transparent;
   color: var(--text-muted);
   font-family: var(--font-body);
@@ -208,11 +230,7 @@ body.drawer-open .dock-sep-layers {
   white-space: nowrap;
   flex-shrink: 0;
   cursor: pointer;
-  transition: background 0.14s ease, color 0.14s ease;
-}
-
-.dock-group > button:last-child {
-  border-right: none;
+  transition: background 0.14s ease, color 0.14s ease, box-shadow 0.14s ease;
 }
 
 .mode-pill:hover,
@@ -224,49 +242,21 @@ body.drawer-open .dock-sep-layers {
 
 .mode-pill.active,
 .layer-pill.active {
-  background: rgba(59, 158, 255, 0.12);
-  color: #ffffff;
-}
-
-.mode-pill.active::after,
-.layer-pill.active::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 2px;
-  background: var(--accent-blue);
+  background: rgba(56, 189, 248, 0.15);
+  color: #f8fafc;
+  box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.36);
 }
 
 .util-btn.active {
-  color: var(--text-primary);
-  background: rgba(255, 255, 255, 0.05);
-}
-
-.util-btn.active::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 2px;
-  background: #94a3b8;
+  color: #f8fafc;
+  background: rgba(255, 255, 255, 0.09);
+  box-shadow: inset 0 0 0 1px rgba(210, 226, 250, 0.22);
 }
 
 body.imp-open-settings #btn-main-settings {
-  color: #f8fafc;
-  background: rgba(168, 85, 247, 0.16);
-}
-
-body.imp-open-settings #btn-main-settings::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 2px;
-  background: #a855f7;
+  color: #f5f3ff;
+  background: rgba(168, 85, 247, 0.20);
+  box-shadow: inset 0 0 0 1px rgba(192, 132, 252, 0.45);
 }
 
 .util-btn svg {
@@ -277,7 +267,8 @@ body.imp-open-settings #btn-main-settings::after {
 
 .layer-bar-swatch {
   width: 3px;
-  height: 11px;
+  height: 10px;
+  border-radius: 2px;
   flex-shrink: 0;
 }
 
@@ -285,8 +276,8 @@ body.imp-open-settings #btn-main-settings::after {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 36px;
-  padding: 0 9px;
+  height: 30px;
+  padding: 0 8px;
   font-size: 0.74rem;
   color: var(--text-secondary);
   white-space: nowrap;
@@ -295,7 +286,7 @@ body.imp-open-settings #btn-main-settings::after {
 .sun-control svg {
   width: 13px;
   height: 13px;
-  color: #e2b857;
+  color: #eab308;
   flex-shrink: 0;
 }
 
@@ -303,8 +294,9 @@ body.imp-open-settings #btn-main-settings::after {
   -webkit-appearance: none;
   appearance: none;
   width: 56px;
-  height: 2px;
-  background: rgba(255, 255, 255, 0.22);
+  height: 3px;
+  border-radius: 999px;
+  background: rgba(210, 226, 250, 0.18);
   outline: none;
   cursor: pointer;
 }
@@ -312,20 +304,22 @@ body.imp-open-settings #btn-main-settings::after {
 .sun-slider::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 10px;
-  height: 10px;
-  border-radius: 1px;
-  background: #e2b857;
-  border: 1px solid #090d14;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #eab308;
+  border: 1.5px solid #080d16;
+  box-shadow: 0 0 8px rgba(234, 179, 8, 0.45);
   cursor: pointer;
 }
 
 .sun-slider::-moz-range-thumb {
-  width: 10px;
-  height: 10px;
-  border-radius: 1px;
-  background: #e2b857;
-  border: 1px solid #090d14;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #eab308;
+  border: 1.5px solid #080d16;
+  box-shadow: 0 0 8px rgba(234, 179, 8, 0.45);
   cursor: pointer;
 }
 
@@ -336,7 +330,7 @@ body.imp-open-settings #btn-main-settings::after {
   text-align: right;
 }
 
-/* Right-Side Universe Sandbox Property Inspector */
+/* Right-Side Geological Property Inspector */
 #info-drawer {
   position: fixed;
   top: 12px;
@@ -344,13 +338,13 @@ body.imp-open-settings #btn-main-settings::after {
   bottom: 12px;
   width: var(--drawer-width);
   z-index: 30;
-  border-radius: 3px;
+  border-radius: 12px;
   background: var(--panel-bg-alt);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(22px) saturate(140%);
+  -webkit-backdrop-filter: blur(22px) saturate(140%);
   border: 1px solid var(--panel-border);
   border-top: 2px solid var(--layer-color);
-  box-shadow: -8px 0 28px rgba(0, 0, 0, 0.55);
+  box-shadow: var(--panel-shadow), var(--panel-rim);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -372,7 +366,7 @@ body.drawer-open #info-drawer {
 }
 
 .drawer-header {
-  padding: 13px 15px 11px;
+  padding: 14px 16px 12px;
   border-bottom: 1px solid var(--panel-border);
   display: flex;
   align-items: flex-start;
@@ -381,17 +375,16 @@ body.drawer-open #info-drawer {
 }
 
 .drawer-kicker {
-  font-size: 0.67rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  color: var(--text-muted);
+  font-size: 0.7rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: color-mix(in srgb, var(--layer-color) 65%, #94a3b8);
   margin-bottom: 3px;
-  text-transform: uppercase;
 }
 
 .drawer-title {
   font-family: var(--font-display);
-  font-size: 1.16rem;
+  font-size: 1.14rem;
   font-weight: 600;
   line-height: 1.25;
   color: var(--text-primary);
@@ -422,10 +415,10 @@ body.drawer-open #info-drawer {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 5px 9px;
-  border-radius: 2px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  background: rgba(255, 255, 255, 0.04);
+  padding: 5px 10px;
+  border-radius: 7px;
+  border: 1px solid var(--panel-border-strong);
+  background: rgba(255, 255, 255, 0.05);
   color: var(--text-secondary);
   font-family: var(--font-body);
   font-size: 0.72rem;
@@ -441,20 +434,21 @@ body.drawer-open #info-drawer {
   color: #ffffff;
 }
 
-/* Crisp 3x2 Tab Grid (All 6 layers always visible without clipping) */
+/* Crisp 3x2 Pill Grid (All 6 layers always visible without clipping) */
 .drawer-tabs {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  padding: 6px;
   border-bottom: 1px solid var(--panel-border);
-  background: rgba(0, 0, 0, 0.24);
+  background: rgba(3, 6, 12, 0.36);
 }
 
 .drawer-tab {
   position: relative;
-  padding: 7px 6px;
-  border: none;
-  border-right: 1px solid rgba(255, 255, 255, 0.06);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  padding: 5.5px 6px;
+  border: 1px solid transparent;
+  border-radius: 7px;
   background: transparent;
   color: var(--text-muted);
   font-family: var(--font-body);
@@ -465,42 +459,26 @@ body.drawer-open #info-drawer {
   overflow: hidden;
   text-overflow: ellipsis;
   cursor: pointer;
-  transition: color 0.15s ease, background 0.15s ease;
-}
-
-.drawer-tab:nth-child(3n) {
-  border-right: none;
-}
-
-.drawer-tab:nth-child(n+4) {
-  border-bottom: none;
+  transition: color 0.14s ease, background 0.14s ease, border-color 0.14s ease;
 }
 
 .drawer-tab:hover {
   color: var(--text-primary);
-  background: rgba(255, 255, 255, 0.04);
+  background: rgba(255, 255, 255, 0.05);
 }
 
 .drawer-tab.active {
   color: #ffffff;
-  background: rgba(255, 255, 255, 0.07);
-}
-
-.drawer-tab.active::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 2px;
-  background: var(--layer-color);
+  font-weight: 600;
+  background: rgba(255, 255, 255, 0.09);
+  border-color: var(--layer-color);
 }
 
 /* Inspector Scrollable Content */
 .drawer-body {
   flex: 1;
   overflow-y: auto;
-  padding: 14px 15px 18px;
+  padding: 14px 16px 18px;
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -513,7 +491,7 @@ body.drawer-open #info-drawer {
 /* Linear Geological Depth Scale */
 .depth-scale-block {
   padding-bottom: 12px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+  border-bottom: 1px solid rgba(210, 226, 250, 0.08);
 }
 
 .depth-scale-labels {
@@ -528,8 +506,10 @@ body.drawer-open #info-drawer {
 .depth-bar-track {
   display: flex;
   height: 7px;
+  border-radius: 999px;
+  overflow: hidden;
   background: rgba(255, 255, 255, 0.06);
-  gap: 1px;
+  gap: 1.5px;
 }
 
 .depth-segment {
@@ -543,10 +523,12 @@ body.drawer-open #info-drawer {
   opacity: 1;
 }
 
-/* Universe Sandbox Tabular Property Table */
+/* Tabular Geophysical Property Table */
 .prop-table {
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  background: rgba(0, 0, 0, 0.22);
+  border-radius: 9px;
+  overflow: hidden;
+  border: 1px solid var(--panel-border);
+  background: rgba(3, 6, 12, 0.32);
 }
 
 .prop-row {
@@ -554,8 +536,8 @@ body.drawer-open #info-drawer {
   justify-content: space-between;
   align-items: baseline;
   gap: 12px;
-  padding: 8px 11px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  padding: 8px 12px;
+  border-bottom: 1px solid rgba(210, 226, 250, 0.06);
 }
 
 .prop-row:last-child {
@@ -680,9 +662,9 @@ body.drawer-open #info-drawer {
 .edu-section pre {
   margin: 8px 0 10px;
   padding: 9px 11px;
-  border-radius: 4px;
-  background: rgba(0, 0, 0, 0.36);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  background: rgba(3, 6, 12, 0.48);
+  border: 1px solid var(--panel-border);
   overflow-x: auto;
 }
 
@@ -698,15 +680,17 @@ body.drawer-open #info-drawer {
   border-collapse: collapse;
   margin: 8px 0 11px;
   font-size: 0.76rem;
-  background: rgba(0, 0, 0, 0.24);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 9px;
+  overflow: hidden;
+  background: rgba(3, 6, 12, 0.34);
+  border: 1px solid var(--panel-border);
 }
 
 .edu-section th,
 .edu-section td {
   padding: 6px 8px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-  border-right: 1px solid rgba(255, 255, 255, 0.06);
+  border-bottom: 1px solid rgba(210, 226, 250, 0.07);
+  border-right: 1px solid rgba(210, 226, 250, 0.05);
   text-align: left;
   vertical-align: top;
   line-height: 1.45;
@@ -732,9 +716,9 @@ body.drawer-open #info-drawer {
 .md-math-block {
   margin: 10px 0 11px;
   padding: 8px 10px;
-  border-radius: 4px;
+  border-radius: 8px;
   background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 255, 255, 0.09);
+  border: 1px solid var(--panel-border);
   overflow-x: auto;
   overflow-y: hidden;
   max-width: 100%;
@@ -752,11 +736,10 @@ body.drawer-open #info-drawer {
 /* Minimal Callout Strip (Did You Know) */
 .did-you-know {
   padding: 10px 12px;
-  border-left: 2px solid #d99b26;
+  border-radius: 9px;
+  border: 1px solid rgba(217, 155, 38, 0.20);
+  border-left: 2.5px solid #d99b26;
   background: rgba(217, 155, 38, 0.06);
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
-  border-right: 1px solid rgba(255, 255, 255, 0.06);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
 }
 
 .dyk-header {
@@ -783,14 +766,14 @@ body.drawer-open #info-drawer {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  background: rgba(0, 0, 0, 0.28);
+  background: rgba(3, 6, 12, 0.40);
 }
 
 .nav-step-btn {
-  padding: 5px 10px;
-  border-radius: 2px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(255, 255, 255, 0.04);
+  padding: 5px 11px;
+  border-radius: 7px;
+  border: 1px solid var(--panel-border-strong);
+  background: rgba(255, 255, 255, 0.045);
   color: var(--text-secondary);
   font-family: var(--font-body);
   font-size: 0.74rem;
@@ -808,22 +791,25 @@ body.drawer-open #info-drawer {
   cursor: default;
 }
 
-/* Universe Sandbox Solar System Body Strip */
+/* Segmented Celestial Body Selector Strip */
 #solar-bar {
   position: fixed;
-  top: 66px;
+  top: 68px;
   left: 14px;
   z-index: 21;
   display: flex;
   align-items: center;
+  gap: 2px;
+  padding: 3px 4px;
   max-width: calc(100vw - 28px);
   overflow-x: auto;
   scrollbar-width: none;
-  background: rgba(9, 13, 20, 0.78);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  border: 1px solid rgba(255, 255, 255, 0.11);
-  border-radius: 2px;
+  background: var(--panel-bg);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  border: 1px solid var(--panel-border);
+  border-radius: 10px;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.44), var(--panel-rim);
   transition: max-width 0.35s ease;
 }
 
@@ -842,10 +828,10 @@ body.drawer-open #info-drawer {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 28px;
-  padding: 0 9px;
-  border: none;
-  border-right: 1px solid rgba(255, 255, 255, 0.06);
+  height: 26px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: 7px;
   background: transparent;
   color: var(--text-muted);
   font-family: var(--font-body);
@@ -853,11 +839,7 @@ body.drawer-open #info-drawer {
   font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
-  transition: background 0.14s ease, color 0.14s ease;
-}
-
-.body-pill:last-child {
-  border-right: none;
+  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
 }
 
 .body-pill:hover {
@@ -866,18 +848,9 @@ body.drawer-open #info-drawer {
 }
 
 .body-pill.active {
-  background: rgba(59, 158, 255, 0.14);
+  background: rgba(255, 255, 255, 0.09);
   color: #ffffff;
-}
-
-.body-pill.active::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 2px;
-  background: var(--body-accent, var(--accent-blue));
+  border-color: var(--body-accent, var(--accent-blue));
 }
 
 .body-dot {
@@ -890,22 +863,22 @@ body.drawer-open #info-drawer {
 /* Bilingual Name-Only Floating Pill (Moon, Sun & Solar System bodies) */
 #celestial-name-pill {
   position: fixed;
-  bottom: 66px;
+  bottom: 64px;
   left: 50%;
   z-index: 26;
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 7px 14px;
+  padding: 7px 15px;
   border-radius: 999px;
-  background: rgba(9, 13, 21, 0.88);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+  background: var(--panel-bg-alt);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  border: 1px solid var(--panel-border-strong);
+  box-shadow: var(--panel-shadow), var(--panel-rim);
   color: #f8fafc;
   font-family: var(--font-body);
-  font-size: 0.86rem;
+  font-size: 0.85rem;
   font-weight: 600;
   letter-spacing: 0.01em;
   white-space: nowrap;
@@ -944,11 +917,14 @@ body.mode-orrery #solar-labels {
 .solar-tag {
   position: absolute;
   transform: translate(-50%, calc(-100% - 10px));
-  padding: 2px 7px;
-  border-radius: 2px;
-  background: rgba(8, 12, 19, 0.82);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-left: 2px solid var(--tag-col, #3b9eff);
+  padding: 3px 9px;
+  border-radius: 7px;
+  background: rgba(8, 13, 22, 0.84);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(210, 226, 250, 0.14);
+  border-left: 2.5px solid var(--tag-col, #38bdf8);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
   color: #e2e8f0;
   font-size: 0.68rem;
   font-family: var(--font-body);
@@ -956,7 +932,7 @@ body.mode-orrery #solar-labels {
   white-space: nowrap;
   pointer-events: auto;
   cursor: pointer;
-  transition: border-color 0.15s ease, background 0.15s ease;
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
 }
 
 .solar-tag.is-moon {
@@ -965,8 +941,8 @@ body.mode-orrery #solar-labels {
 }
 
 .solar-tag:hover {
-  background: rgba(20, 30, 48, 0.96);
-  border-color: rgba(255, 255, 255, 0.38);
+  background: rgba(16, 26, 44, 0.96);
+  border-color: rgba(210, 226, 250, 0.36);
   color: #ffffff;
 }
 
@@ -987,10 +963,10 @@ body.mode-orrery .dock-orrery-only {
 
 /* Real PREM Seismic & Density Profile Chart inside Inspector */
 .prem-box {
-  padding: 10px 10px 8px;
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  background: rgba(0, 0, 0, 0.28);
-  border-radius: 2px;
+  padding: 10px 11px 9px;
+  border: 1px solid var(--panel-border);
+  background: rgba(3, 6, 12, 0.34);
+  border-radius: 9px;
 }
 
 .prem-header {
@@ -1025,6 +1001,7 @@ body.mode-orrery .dock-orrery-only {
 .prem-swatch {
   width: 8px;
   height: 2px;
+  border-radius: 2px;
   display: inline-block;
 }
 
@@ -1036,11 +1013,11 @@ body.mode-orrery .dock-orrery-only {
 
 /* Transparent Scientific Data Sources Card (Rendered from Markdown) */
 .sources-card {
-  padding: 9px 11px;
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  border-left: 2px solid #38bdf8;
-  background: rgba(15, 23, 38, 0.45);
-  border-radius: 2px;
+  padding: 10px 12px;
+  border: 1px solid var(--panel-border);
+  border-left: 2.5px solid #38bdf8;
+  background: rgba(12, 20, 34, 0.52);
+  border-radius: 9px;
 }
 
 .sources-card h3,
@@ -1078,14 +1055,17 @@ body.mode-orrery .dock-orrery-only {
 /* Quick status pill when lazily baking high-res planet textures */
 #planet-bake-toast {
   position: fixed;
-  top: 102px;
+  top: 106px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 40;
-  padding: 6px 12px;
-  border-radius: 2px;
-  background: rgba(10, 14, 22, 0.92);
-  border: 1px solid rgba(59, 158, 255, 0.45);
+  padding: 6px 13px;
+  border-radius: 8px;
+  background: var(--panel-bg-alt);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(56, 189, 248, 0.42);
+  box-shadow: var(--panel-shadow);
   color: #e2e8f0;
   font-size: 0.75rem;
   opacity: 0;
@@ -1106,12 +1086,13 @@ body.mode-orrery .dock-orrery-only {
   }
 
   #solar-bar {
-    top: calc(60px + env(safe-area-inset-top));
+    top: calc(62px + env(safe-area-inset-top));
     left: 10px;
     right: auto;
     width: fit-content;
     max-width: calc(100vw - 20px);
-    border-radius: 8px;
+    padding: 3px;
+    border-radius: 10px;
   }
 
   #celestial-name-pill {
@@ -1125,7 +1106,7 @@ body.mode-orrery .dock-orrery-only {
   }
 
   .body-pill {
-    height: 28px;
+    height: 27px;
     font-size: 0.69rem;
     padding: 0 8px;
   }
@@ -1135,11 +1116,11 @@ body.mode-orrery .dock-orrery-only {
     width: 100%;
     padding: 7px 11px;
     border-left-width: 3px;
-    border-radius: 10px;
-    background: rgba(9, 13, 21, 0.8);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.42);
+    border-radius: 11px;
+    background: rgba(8, 13, 22, 0.84);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45), var(--panel-rim);
   }
 
   .sim-title-strip h1 {
@@ -1155,16 +1136,16 @@ body.mode-orrery .dock-orrery-only {
     bottom: calc(134px + env(safe-area-inset-bottom));
     padding: 5px 12px;
     border-radius: 999px;
-    background: rgba(9, 13, 21, 0.78);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(8, 13, 22, 0.82);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid var(--panel-border-strong);
     font-size: 0.69rem;
     white-space: normal;
     text-align: center;
     width: auto;
     max-width: calc(100vw - 24px);
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
   }
 
   body.drawer-open #hint-banner {
@@ -1179,12 +1160,15 @@ body.mode-orrery .dock-orrery-only {
     width: auto;
     transform: none;
     max-width: none;
-    border-radius: 14px;
-    background: rgba(9, 13, 21, 0.88);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
-    border: 1px solid rgba(255, 255, 255, 0.15);
-    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.56);
+    padding: 0;
+    gap: 0;
+    align-items: stretch;
+    border-radius: 13px;
+    background: rgba(8, 13, 22, 0.90);
+    backdrop-filter: blur(16px) saturate(140%);
+    -webkit-backdrop-filter: blur(16px) saturate(140%);
+    border: 1px solid var(--panel-border-strong);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.60), var(--panel-rim);
     flex-direction: column;
     overflow: hidden;
     transition: bottom 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
@@ -1193,12 +1177,15 @@ body.mode-orrery .dock-orrery-only {
   .dock-group {
     width: 100%;
     justify-content: flex-start;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    gap: 0;
+    border-bottom: 1px solid rgba(210, 226, 250, 0.08);
   }
 
   .dock-group.dock-planet-only:first-child {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
+    padding: 3px 4px;
+    gap: 3px;
   }
 
   .dock-layers {
@@ -1216,16 +1203,13 @@ body.mode-orrery .dock-orrery-only {
   }
 
   .dock-layers .layer-pill.active {
-    background: rgba(59, 158, 255, 0.18);
-  }
-
-  .dock-layers .layer-pill.active::after {
-    display: none;
+    background: rgba(56, 189, 248, 0.16);
   }
 
   .dock-group:last-child {
     border-bottom: none;
-    padding: 1px 4px;
+    padding: 2px 5px;
+    gap: 2px;
   }
 
   .dock-sep {
@@ -1233,7 +1217,7 @@ body.mode-orrery .dock-orrery-only {
   }
 
   .mode-pill, .util-btn, .sun-control {
-    height: 36px;
+    height: 34px;
     font-size: 0.72rem;
     padding: 0 8px;
     justify-content: center;
@@ -1242,6 +1226,7 @@ body.mode-orrery .dock-orrery-only {
   .mode-pill {
     padding: 0 4px;
     font-size: 0.69rem;
+    border-radius: 8px;
   }
 
   .sun-control {
@@ -1283,6 +1268,8 @@ body.mode-orrery .dock-orrery-only {
     bottom: calc(52dvh + 6px);
     flex-direction: row;
     align-items: center;
+    padding: 2px 3px;
+    gap: 2px;
     border-radius: 11px;
   }
 
@@ -1297,12 +1284,14 @@ body.mode-orrery .dock-orrery-only {
     flex: 1;
     width: auto;
     border-bottom: none;
+    padding: 0;
+    gap: 2px;
   }
 
   body.drawer-open .dock-group:last-child {
     width: auto;
-    padding: 0;
-    border-left: 1px solid rgba(255, 255, 255, 0.1);
+    padding: 0 0 0 3px;
+    border-left: 1px solid rgba(210, 226, 250, 0.10);
   }
 
   body.drawer-open #sun-slider-wrap,
@@ -1321,7 +1310,7 @@ body.mode-orrery .dock-orrery-only {
 
   body.drawer-open .mode-pill,
   body.drawer-open .util-btn {
-    height: 34px;
+    height: 32px;
     font-size: 0.68rem;
   }
 
@@ -1337,7 +1326,7 @@ body.mode-orrery .dock-orrery-only {
     border-left: none;
     border-right: none;
     border-bottom: none;
-    background: rgba(9, 13, 21, 0.96);
+    background: rgba(8, 13, 22, 0.96);
     box-shadow: 0 -10px 34px rgba(0, 0, 0, 0.72);
     transform: translateY(105%);
     transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), height 0.28s ease, opacity 0.25s ease;
@@ -1365,7 +1354,7 @@ body.mode-orrery .dock-orrery-only {
     width: 40px;
     height: 4px;
     border-radius: 99px;
-    background: rgba(255, 255, 255, 0.35);
+    background: rgba(210, 226, 250, 0.30);
   }
 
   .drawer-header {
@@ -1390,8 +1379,8 @@ body.mode-orrery .dock-orrery-only {
     gap: 4px;
     padding: 5px 9px;
     border-radius: 7px;
-    border: 1px solid rgba(59, 158, 255, 0.45);
-    background: rgba(59, 158, 255, 0.14);
+    border: 1px solid rgba(56, 189, 248, 0.42);
+    background: rgba(56, 189, 248, 0.14);
     color: #dbeafe;
     font-family: var(--font-body);
     font-size: 0.71rem;
@@ -1414,14 +1403,14 @@ body.mode-orrery .dock-orrery-only {
     font-size: 0.71rem;
   }
 
-  /* Slim 1-Row Horizontal Tab Ribbon (saves vertical screen height!) */
+  /* Slim 1-Row Horizontal Tab Ribbon */
   .drawer-tabs:not([style*="display: none"]) {
     display: flex;
     flex-wrap: nowrap;
     overflow-x: auto;
     scrollbar-width: none;
     gap: 6px;
-    padding: 6px 12px;
+    padding: 7px 12px;
     flex-shrink: 0;
   }
 
@@ -1432,22 +1421,19 @@ body.mode-orrery .dock-orrery-only {
   .drawer-tab {
     flex: 0 0 auto;
     padding: 5px 12px;
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    border: 1px solid var(--panel-border);
     border-radius: 999px;
     background: rgba(255, 255, 255, 0.04);
     font-size: 0.75rem;
   }
 
   .drawer-tab.active {
-    background: rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.11);
     border-color: var(--layer-color);
+    box-shadow: none;
   }
 
-  .drawer-tab.active::after {
-    display: none;
-  }
-
-  /* Hide heavy sticky bottom footer on mobile so 100% of lower screen is readable content */
+  /* Hide sticky bottom footer on mobile so lower sheet is readable content */
   .drawer-footer {
     display: none;
   }
@@ -1477,7 +1463,7 @@ body.mode-orrery .dock-orrery-only {
 
   .prop-table {
     order: 2;
-    border-radius: 8px;
+    border-radius: 9px;
     overflow: hidden;
   }
 
@@ -1518,5 +1504,22 @@ body.mode-orrery .dock-orrery-only {
 
   #sources-card {
     order: 6;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #quick-bar,
+  #info-drawer,
+  #solar-bar,
+  #celestial-name-pill,
+  #hint-banner,
+  #hover-tooltip,
+  #planet-bake-toast,
+  .mode-pill,
+  .layer-pill,
+  .util-btn,
+  .body-pill,
+  .drawer-tab {
+    transition: none !important;
   }
 }

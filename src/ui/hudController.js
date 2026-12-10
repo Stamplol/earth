@@ -5,6 +5,7 @@ import {
   EDUCATIONAL_DATA,
   DATA_SOURCES_HTML,
   SOLAR_SYSTEM_BODIES,
+  CELESTIAL_LABELS,
   LAYER_META_SHORT
 } from '../data/educationalData.js';
 import { drawPremProfileChart } from './premChart.js';
@@ -51,6 +52,9 @@ export function createHudController({
   const hoverTooltip = document.getElementById('hover-tooltip');
   const tooltipSwatch = document.getElementById('tooltip-swatch');
   const tooltipText = document.getElementById('tooltip-text');
+  const celestialNamePill = document.getElementById('celestial-name-pill');
+  const celestialPillDot = document.getElementById('celestial-pill-dot');
+  const celestialPillText = document.getElementById('celestial-pill-text');
   const btnClouds = document.getElementById('btn-clouds');
   const btnAutoRotate = document.getElementById('btn-autorotate');
   const autoRotateLabel = document.getElementById('autorotate-label');
@@ -64,7 +68,6 @@ export function createHudController({
   const btnNextLayer = document.getElementById('btn-next-layer');
   const btnOrreryAngle = document.getElementById('btn-orrery-angle');
   const btnOrreryTop = document.getElementById('btn-orrery-top');
-  const btnOrreryInfo = document.getElementById('btn-orrery-info');
 
   function updateSunDirection(deg) {
     state.sunAngleDeg = deg;
@@ -251,11 +254,31 @@ export function createHudController({
     return localLookDir.applyQuaternion(worldQuat).multiplyScalar(distance * getResponsiveDistMultiplier());
   }
 
+  function clearCelestialName() {
+    if (celestialNamePill) celestialNamePill.classList.remove('visible');
+  }
+
+  function showCelestialNameOnly(id) {
+    const lbl = CELESTIAL_LABELS[id];
+    if (!lbl || !celestialNamePill) return;
+    dismissHintBanner();
+    hoverTooltip.classList.remove('visible');
+    if (celestialPillDot) {
+      celestialPillDot.style.background = lbl.color;
+      celestialPillDot.style.boxShadow = `0 0 8px ${lbl.color}`;
+    }
+    if (celestialPillText) {
+      celestialPillText.textContent = `${lbl.th} (${lbl.en})`;
+    }
+    celestialNamePill.classList.add('visible');
+  }
+
   function setViewMode(mode, focusLayer = null) {
     if (state.focusBody === 'solar_system') return;
     const prevMode = state.viewMode;
     state.viewMode = mode;
     hoverTooltip.classList.remove('visible');
+    clearCelestialName();
 
     modePills.forEach((btn) => btn.classList.toggle('active', btn.dataset.mode === mode));
     const cfg = SOLAR_SYSTEM_BODIES[state.focusBody];
@@ -297,12 +320,9 @@ export function createHudController({
   function selectLayer(layerId) {
     dismissHintBanner();
     hoverTooltip.classList.remove('visible');
+    clearCelestialName();
     state.activeLayer = layerId;
-    if (state.focusBody === 'solar_system') {
-      document.body.classList.add('drawer-open');
-      renderDrawerContent('overview');
-      return;
-    }
+    if (state.focusBody === 'solar_system') return;
     if (state.viewMode === 'full') {
       setViewMode('cutaway', layerId);
     } else {
@@ -315,6 +335,7 @@ export function createHudController({
     if (state.focusBody === bodyId && state.focusBody !== 'solar_system') return;
     dismissHintBanner();
     hoverTooltip.classList.remove('visible');
+    clearCelestialName();
 
     const isPlanet = bodyId !== 'solar_system';
     if (isPlanet && bodyId !== 'earth' && !nonEarthHeroCache.has(bodyId)) {
@@ -335,7 +356,9 @@ export function createHudController({
     bodyPills.forEach((p) => p.classList.toggle('active', p.dataset.body === bodyId));
 
     const cfg = SOLAR_SYSTEM_BODIES[bodyId];
-    document.getElementById('hud-body-title').textContent = `${cfg.titleEn} // ${cfg.titleTh}`;
+    document.getElementById('hud-body-title').textContent = bodyId === 'solar_system'
+      ? 'ระบบสุริยะ (Solar System)'
+      : `${cfg.titleEn} // ${cfg.titleTh}`;
     document.getElementById('hud-body-telemetry').textContent = cfg.telemetry;
     document.getElementById('sim-title-strip').style.borderLeftColor = cfg.color;
 
@@ -418,18 +441,6 @@ export function createHudController({
     state.isCameraAnimating = true;
   });
 
-  btnOrreryInfo.addEventListener('click', () => {
-    const isOpen = document.body.classList.contains('drawer-open');
-    if (isOpen) {
-      document.body.classList.remove('drawer-open', 'sheet-expanded');
-      btnOrreryInfo.classList.remove('active');
-    } else {
-      document.body.classList.add('drawer-open');
-      btnOrreryInfo.classList.add('active');
-      renderDrawerContent('overview');
-    }
-  });
-
   btnClouds.addEventListener('click', () => {
     if (btnClouds.disabled) return;
     state.cloudsEnabled = !state.cloudsEnabled;
@@ -467,7 +478,6 @@ export function createHudController({
   btnCloseDrawer.addEventListener('click', () => {
     if (state.focusBody === 'solar_system') {
       document.body.classList.remove('drawer-open', 'sheet-expanded');
-      btnOrreryInfo.classList.remove('active');
     } else {
       setViewMode('full');
     }
@@ -538,6 +548,8 @@ export function createHudController({
     setViewMode,
     selectLayer,
     switchBody,
+    showCelestialNameOnly,
+    clearCelestialName,
     renderDrawerContent
   };
 }

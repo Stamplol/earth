@@ -662,7 +662,7 @@ body.drawer-open #info-drawer {
   top: 66px;
   left: 14px;
   z-index: 21;
-  display: none; /* Hidden to show Earth only; switch back to flex to restore planet selector */
+  display: flex;
   align-items: center;
   max-width: calc(100vw - 28px);
   overflow-x: auto;
@@ -735,6 +735,46 @@ body.drawer-open #info-drawer {
   flex-shrink: 0;
 }
 
+/* Bilingual Name-Only Floating Pill (Moon, Sun & Solar System bodies) */
+#celestial-name-pill {
+  position: fixed;
+  bottom: 66px;
+  left: 50%;
+  z-index: 26;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: rgba(9, 13, 21, 0.88);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+  color: #f8fafc;
+  font-family: var(--font-body);
+  font-size: 0.86rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateX(-50%) translateY(8px) scale(0.96);
+  transition: opacity 0.18s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+#celestial-name-pill.visible {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0) scale(1);
+}
+
+.celestial-pill-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
 /* Projected 2D Clickable Planet Labels in Solar System Overview */
 #solar-labels {
   position: fixed;
@@ -767,14 +807,21 @@ body.mode-orrery #solar-labels {
   transition: border-color 0.15s ease, background 0.15s ease;
 }
 
+.solar-tag.is-moon {
+  transform: translate(-50%, 12px);
+  font-size: 0.62rem;
+}
+
 .solar-tag:hover {
   background: rgba(20, 30, 48, 0.96);
   border-color: rgba(255, 255, 255, 0.38);
   color: #ffffff;
 }
 
-/* Hide planet-only dock groups while in Solar System Orrery view */
-body.mode-orrery .dock-planet-only {
+/* Hide planet-only dock groups & telemetry chrome while in Solar System Orrery view */
+body.mode-orrery .dock-planet-only,
+body.mode-orrery #hud-body-telemetry,
+body.mode-orrery #hint-banner {
   display: none !important;
 }
 
@@ -903,8 +950,20 @@ body.mode-orrery .dock-orrery-only {
   #solar-bar {
     top: calc(60px + env(safe-area-inset-top));
     left: 10px;
-    right: 10px;
+    right: auto;
+    width: fit-content;
     max-width: calc(100vw - 20px);
+    border-radius: 8px;
+  }
+
+  #celestial-name-pill {
+    bottom: calc(134px + env(safe-area-inset-bottom));
+    font-size: 0.82rem;
+    padding: 6px 13px;
+  }
+
+  body.mode-orrery #celestial-name-pill {
+    bottom: calc(96px + env(safe-area-inset-bottom));
   }
 
   .body-pill {

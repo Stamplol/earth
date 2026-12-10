@@ -65,37 +65,13 @@
     </div>
   </header>
 
-  <!-- Solar System Body Switcher Bar -->
-  <nav id="solar-bar" aria-label="เลือกดาวในระบบสุริยะ">
-    <button class="body-pill" data-body="solar_system" style="--body-accent:#fbbf24" type="button">
-      <span class="body-dot" style="background: radial-gradient(circle, #fff3b0, #f59e0b);"></span>ระบบสุริยะ
-    </button>
-    <button class="body-pill" data-body="sun" style="--body-accent:#fbbf24" type="button">
-      <span class="body-dot" style="background:#fbbf24"></span>ดวงอาทิตย์
-    </button>
-    <button class="body-pill" data-body="mercury" style="--body-accent:#94a3b8" type="button">
-      <span class="body-dot" style="background:#9ca3af"></span>พุธ
-    </button>
-    <button class="body-pill" data-body="venus" style="--body-accent:#f5c26b" type="button">
-      <span class="body-dot" style="background:#eab364"></span>ศุกร์
-    </button>
+  <!-- Solar System / Earth Switcher Bar -->
+  <nav id="solar-bar" aria-label="เลือกมุมมองโลกและระบบสุริยะ">
     <button class="body-pill active" data-body="earth" style="--body-accent:#3b9eff" type="button">
-      <span class="body-dot" style="background:#3b9eff"></span>โลก
+      <span class="body-dot" style="background:#3b9eff"></span>โลก (Earth)
     </button>
-    <button class="body-pill" data-body="mars" style="--body-accent:#ef6c47" type="button">
-      <span class="body-dot" style="background:#d96240"></span>อังคาร
-    </button>
-    <button class="body-pill" data-body="jupiter" style="--body-accent:#e09f67" type="button">
-      <span class="body-dot" style="background:#d99b66"></span>พฤหัสบดี
-    </button>
-    <button class="body-pill" data-body="saturn" style="--body-accent:#e8cd8c" type="button">
-      <span class="body-dot" style="background:#e5c983"></span>เสาร์
-    </button>
-    <button class="body-pill" data-body="uranus" style="--body-accent:#67e8f9" type="button">
-      <span class="body-dot" style="background:#6ee7eb"></span>ยูเรนัส
-    </button>
-    <button class="body-pill" data-body="neptune" style="--body-accent:#60a5fa" type="button">
-      <span class="body-dot" style="background:#4b7bec"></span>เนปจูน
+    <button class="body-pill" data-body="solar_system" style="--body-accent:#fbbf24" type="button">
+      <span class="body-dot" style="background: radial-gradient(circle, #fff3b0, #f59e0b);"></span>ระบบสุริยะ (Solar System)
     </button>
   </nav>
 
@@ -106,6 +82,12 @@
   <div id="hover-tooltip" aria-hidden="true">
     <span class="tooltip-swatch" id="tooltip-swatch"></span>
     <span id="tooltip-text"></span>
+  </div>
+
+  <!-- Bilingual Nameplate Only (Moon, Sun & Solar System bodies) -->
+  <div id="celestial-name-pill" role="status" aria-live="polite">
+    <span class="celestial-pill-dot" id="celestial-pill-dot"></span>
+    <span id="celestial-pill-text"></span>
   </div>
 
   <!-- Unified Universe Sandbox-Style Bottom Control Dock -->
@@ -142,7 +124,6 @@
     <div class="dock-group dock-orrery-only" role="group" aria-label="มุมมองระบบสุริยะ">
       <button id="btn-orrery-angle" class="mode-pill active" type="button">มุมมอง 3 มิติ (เอียง 28°)</button>
       <button id="btn-orrery-top" class="mode-pill" type="button">มุมมองด้านบน (Top-Down)</button>
-      <button id="btn-orrery-info" class="util-btn" type="button">ข้อมูลระบบสุริยะ</button>
     </div>
 
     <div class="dock-sep" aria-hidden="true"></div>

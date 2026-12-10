@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { build78ShellGeometry, build18WedgeGeometry, build78CloudGeometry } from '../core/geometry.js';
-import { SOLAR_SYSTEM_BODIES, BODY_SWITCH_ORDER } from '../data/educationalData.js';
+import { SOLAR_SYSTEM_BODIES, BODY_SWITCH_ORDER, CELESTIAL_LABELS } from '../data/educationalData.js';
 import {
   createSunPhotosphereMaterial,
   createSunCoronaMaterial,
@@ -276,12 +276,14 @@ export function createSolarSystemManager({
     const planets = [];
     const labelNodes = [];
 
-    const makeLabel = (id, nameTh, color) => {
+    const makeLabel = (id, fallbackTh, fallbackEn, color) => {
+      const lbl = CELESTIAL_LABELS[id];
+      const text = lbl ? `${lbl.th} (${lbl.en})` : `${fallbackTh} (${fallbackEn})`;
       const el = document.createElement('button');
-      el.className = 'solar-tag';
+      el.className = id === 'moon' ? 'solar-tag is-moon' : 'solar-tag';
       el.type = 'button';
-      el.style.setProperty('--tag-col', color);
-      el.textContent = nameTh;
+      el.style.setProperty('--tag-col', lbl ? lbl.color : color);
+      el.textContent = text;
       el.addEventListener('click', (ev) => {
         ev.stopPropagation();
         onSelectBody(id);
@@ -290,7 +292,7 @@ export function createSolarSystemManager({
       return el;
     };
 
-    labelNodes.push({ id: 'sun', mesh: sunMesh, el: makeLabel('sun', '☀ ดวงอาทิตย์', '#fbbf24') });
+    labelNodes.push({ id: 'sun', mesh: sunMesh, el: makeLabel('sun', 'ดวงอาทิตย์', 'Sun', '#fbbf24') });
 
     const startAngles = {
       mercury: 0.9, venus: 2.3, earth: 0.25, mars: 3.85,
@@ -369,14 +371,17 @@ export function createSolarSystemManager({
           new THREE.MeshStandardMaterial({ map: moonTex.albedoMap, roughness: 0.9 })
         );
         mTiny.position.set(0.82, 0.05, 0);
+        mTiny.userData.solarBodyId = 'moon';
         pTilt.add(mTiny);
+        clickables.push(mTiny);
+        labelNodes.push({ id: 'moon', mesh: mTiny, el: makeLabel('moon', 'ดวงจันทร์', 'Moon', '#cbd5e1') });
       }
 
       const angle0 = startAngles[id] || 0;
       const speed = 0.65 / Math.pow(cfg.orbitDays / 88.0, 0.52);
 
       planets.push({ id, cfg, a, b, cFocus, pTilt, pMesh, angle: angle0, speed });
-      labelNodes.push({ id, mesh: pMesh, el: makeLabel(id, cfg.titleTh, cfg.color) });
+      labelNodes.push({ id, mesh: pMesh, el: makeLabel(id, cfg.titleTh, cfg.titleEn, cfg.color) });
     }
 
     solarOrrery = { root, sunMesh, clickables, planets, labelNodes };

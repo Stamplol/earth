@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { clamp01, smoothstep, lerp } from './core/math.js';
-import { SOLAR_SYSTEM_BODIES, LAYER_META_SHORT } from './data/educationalData.js';
+import { SOLAR_SYSTEM_BODIES, CELESTIAL_LABELS, LAYER_META_SHORT } from './data/educationalData.js';
 import { generateAllProceduralTextures } from './graphics/earthTextures.js';
 import { createSunPhotosphereMaterial, createSunCoronaMaterial } from './graphics/planetShaders.js';
 import { createStarfield } from './graphics/starfield.js';
@@ -118,6 +118,12 @@ async function initApp() {
   }));
   heroSunSprite.scale.set(16.5, 16.5, 1.0);
   heroSunGroup.add(heroSunSprite);
+
+  const distantSunHitMesh = new THREE.Mesh(
+    new THREE.SphereGeometry(4.5, 24, 18),
+    new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.0, depthWrite: false })
+  );
+  heroSunGroup.add(distantSunHitMesh);
   scene.add(heroSunGroup);
 
   // Solar System Orrery PointLight
@@ -147,7 +153,7 @@ async function initApp() {
     uSunDir,
     uAtmoOpacity,
     solarLabelsEl,
-    onSelectBody: (id) => hud && hud.switchBody(id)
+    onSelectBody: (id) => hud && hud.showCelestialNameOnly(id)
   });
 
   // HUD & Educational Drawer Controller
@@ -282,14 +288,15 @@ async function initApp() {
       const hits = orr ? raycaster.intersectObjects(orr.clickables, false) : [];
       if (hits.length > 0) {
         const bid = hits[0].object.userData.solarBodyId;
-        const cfg = SOLAR_SYSTEM_BODIES[bid];
-        renderer.domElement.style.cursor = 'pointer';
-        hoverTooltip.style.left = `${e.clientX}px`;
-        hoverTooltip.style.top = `${e.clientY}px`;
-        tooltipSwatch.style.background = cfg.color;
-        const orbLabel = bid === 'sun' ? 'G2V Star' : `${cfg.orbitAu} AU · ${cfg.orbitDays}d`;
-        tooltipText.textContent = `${cfg.titleTh} (${cfg.titleEn}) • ${orbLabel} • คลิกเพื่อสำรวจ`;
-        hoverTooltip.classList.add('visible');
+        const lbl = CELESTIAL_LABELS[bid];
+        if (lbl) {
+          renderer.domElement.style.cursor = 'pointer';
+          hoverTooltip.style.left = `${e.clientX}px`;
+          hoverTooltip.style.top = `${e.clientY}px`;
+          tooltipSwatch.style.background = lbl.color;
+          tooltipText.textContent = `${lbl.th} (${lbl.en})`;
+          hoverTooltip.classList.add('visible');
+        }
       } else {
         renderer.domElement.style.cursor = 'grab';
         hoverTooltip.classList.remove('visible');
@@ -305,17 +312,42 @@ async function initApp() {
     const curTitle = SOLAR_SYSTEM_BODIES[state.focusBody].titleTh;
 
     if (state.viewMode === 'full') {
-      const hits = raycaster.intersectObject(curFullMesh, false);
-      if (hits.length > 0) {
-        renderer.domElement.style.cursor = 'pointer';
-        hoverTooltip.style.left = `${e.clientX}px`;
-        hoverTooltip.style.top = `${e.clientY}px`;
-        tooltipSwatch.style.background = SOLAR_SYSTEM_BODIES[state.focusBody].color;
-        tooltipText.textContent = `คลิกเพื่อผ่าดูโครงสร้างภายในของ${curTitle}`;
-        hoverTooltip.classList.add('visible');
+      if (state.focusBody === 'earth') {
+        const activeMoonMesh = earthAssembly.getActiveMoonMesh();
+        const pickTargets = [curFullMesh, activeMoonMesh, distantSunHitMesh].filter(Boolean);
+        const hits = raycaster.intersectObjects(pickTargets, false);
+        if (hits.length > 0) {
+          const hitObj = hits[0].object;
+          renderer.domElement.style.cursor = 'pointer';
+          hoverTooltip.style.left = `${e.clientX}px`;
+          hoverTooltip.style.top = `${e.clientY}px`;
+          if (hitObj === activeMoonMesh || hitObj === distantSunHitMesh) {
+            const bid = hitObj === activeMoonMesh ? 'moon' : 'sun';
+            const lbl = CELESTIAL_LABELS[bid];
+            tooltipSwatch.style.background = lbl.color;
+            tooltipText.textContent = `${lbl.th} (${lbl.en})`;
+          } else {
+            tooltipSwatch.style.background = SOLAR_SYSTEM_BODIES[state.focusBody].color;
+            tooltipText.textContent = `คลิกเพื่อผ่าดูโครงสร้างภายในของ${curTitle}`;
+          }
+          hoverTooltip.classList.add('visible');
+        } else {
+          renderer.domElement.style.cursor = 'grab';
+          hoverTooltip.classList.remove('visible');
+        }
       } else {
-        renderer.domElement.style.cursor = 'grab';
-        hoverTooltip.classList.remove('visible');
+        const hits = raycaster.intersectObject(curFullMesh, false);
+        if (hits.length > 0) {
+          renderer.domElement.style.cursor = 'pointer';
+          hoverTooltip.style.left = `${e.clientX}px`;
+          hoverTooltip.style.top = `${e.clientY}px`;
+          tooltipSwatch.style.background = SOLAR_SYSTEM_BODIES[state.focusBody].color;
+          tooltipText.textContent = `คลิกเพื่อผ่าดูโครงสร้างภายในของ${curTitle}`;
+          hoverTooltip.classList.add('visible');
+        } else {
+          renderer.domElement.style.cursor = 'grab';
+          hoverTooltip.classList.remove('visible');
+        }
       }
       state.hoveredLayer = null;
     } else {
@@ -368,7 +400,9 @@ async function initApp() {
       const orr = getSolarOrrery();
       const hits = orr ? raycaster.intersectObjects(orr.clickables, false) : [];
       if (hits.length > 0) {
-        switchBody(hits[0].object.userData.solarBodyId);
+        hud.showCelestialNameOnly(hits[0].object.userData.solarBodyId);
+      } else {
+        hud.clearCelestialName();
       }
       return;
     }
@@ -378,9 +412,28 @@ async function initApp() {
     const curSelectables = curAsm ? curAsm.pSelectable : selectableMeshes;
 
     if (state.viewMode === 'full') {
-      const hits = raycaster.intersectObject(curFullMesh, false);
-      if (hits.length > 0) {
-        setViewMode('cutaway', 'overview');
+      if (state.focusBody === 'earth') {
+        const activeMoonMesh = earthAssembly.getActiveMoonMesh();
+        const pickTargets = [curFullMesh, activeMoonMesh, distantSunHitMesh].filter(Boolean);
+        const hits = raycaster.intersectObjects(pickTargets, false);
+        if (hits.length > 0) {
+          const hitObj = hits[0].object;
+          if (hitObj === activeMoonMesh) {
+            hud.showCelestialNameOnly('moon');
+          } else if (hitObj === distantSunHitMesh) {
+            hud.showCelestialNameOnly('sun');
+          } else {
+            hud.clearCelestialName();
+            setViewMode('cutaway', 'overview');
+          }
+        } else {
+          hud.clearCelestialName();
+        }
+      } else {
+        const hits = raycaster.intersectObject(curFullMesh, false);
+        if (hits.length > 0) {
+          setViewMode('cutaway', 'overview');
+        }
       }
     } else {
       const hits = raycaster.intersectObjects(curSelectables, false);
@@ -457,7 +510,9 @@ async function initApp() {
           const sy = (-projTmp.y * 0.5 + 0.5) * vh;
           lbl.el.style.left = `${sx.toFixed(1)}px`;
           lbl.el.style.top = `${sy.toFixed(1)}px`;
-          lbl.el.style.display = (sx > -40 && sx < vw + 40 && sy > 85 && sy < vh - 40) ? 'block' : 'none';
+          const topGuard = 98;
+          const botGuard = vw < 768 ? vh - 92 : vh - 58;
+          lbl.el.style.display = (sx > -40 && sx < vw + 40 && sy > topGuard && sy < botGuard) ? 'block' : 'none';
         } else {
           lbl.el.style.display = 'none';
         }

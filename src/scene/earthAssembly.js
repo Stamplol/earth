@@ -346,6 +346,10 @@ export function createEarthAssembly({
     return (isLowPoly && lowPoly) ? lowPoly.earthMesh : fullEarthMesh;
   }
 
+  function getActiveMoonMesh() {
+    return (isLowPoly && lowPoly) ? lowPoly.moonMesh : earthMoonMesh;
+  }
+
   const selectableMeshes = [crustMesh, upperMantleMesh, lowerMantleMesh, outerCoreMesh, innerCoreMesh];
 
   return {
@@ -373,6 +377,7 @@ export function createEarthAssembly({
     setLowPolyMode,
     syncLowPolyVisibility,
     updateLowPoly,
-    getActiveEarthMesh
+    getActiveEarthMesh,
+    getActiveMoonMesh
   };
 }

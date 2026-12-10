@@ -56,7 +56,9 @@
 
 body.impact-mode #quick-bar,
 body.impact-mode #info-drawer,
-body.impact-mode #hint-banner {
+body.impact-mode #hint-banner,
+body.impact-mode #solar-bar,
+body.impact-mode #celestial-name-pill {
   display: none !important;
 }
 

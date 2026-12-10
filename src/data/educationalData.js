@@ -741,9 +741,9 @@ export const SOLAR_SYSTEM_BODIES = {
 export const BODY_SWITCH_ORDER = ['sun', 'mercury', 'venus', 'earth', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune'];
 
 export const LAYER_META_SHORT = {
-  crust:        { nameTh: 'เปลือกโลก / เปลือกดาว', nameEn: 'Crust', color: '#4b83a6' },
-  upper_mantle: { nameTh: 'เนื้อโลกชั้นบน', nameEn: 'Upper Mantle', color: '#d9481e' },
-  lower_mantle: { nameTh: 'ฐานธรณีภาค (เนื้อโลกชั้นกลางกับชั้นล่าง)', nameEn: 'Asthenosphere & Lower Mantle', color: '#f07c19' },
+  crust:        { nameTh: 'ธรณีภาค', nameEn: 'Lithosphere', color: '#4b83a6' },
+  upper_mantle: { nameTh: 'ฐานธรณีภาค', nameEn: 'Asthenosphere', color: '#d9481e' },
+  lower_mantle: { nameTh: 'มัชฌิมภาค', nameEn: 'Mesosphere', color: '#f07c19' },
   outer_core:   { nameTh: 'แกนโลกชั้นนอก', nameEn: 'Outer Core', color: '#ffb72b' },
   inner_core:   { nameTh: 'แกนโลกชั้นใน', nameEn: 'Inner Core', color: '#fff0b3' }
 };

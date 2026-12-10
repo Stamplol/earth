@@ -23,10 +23,10 @@ export function drawPremProfileChart(activeLayerId) {
   const yVel  = (vKmS) => padT + ph - (vKmS / 14.5) * ph;
   const yRho  = (rhoG) => padT + ph - (rhoG / 14.0) * ph;
 
-  // Highlight band for active layer
+  // Highlight band for active physical layer
   const bands = {
-    crust: [0, 70, 'rgba(75,131,166,0.28)'],
-    upper_mantle: [24.4, 670, 'rgba(217,72,30,0.22)'],
+    crust: [0, 100, 'rgba(75,131,166,0.28)'],
+    upper_mantle: [100, 670, 'rgba(217,72,30,0.22)'],
     lower_mantle: [670, 2891, 'rgba(240,124,25,0.20)'],
     outer_core: [2891, 5149.5, 'rgba(255,183,43,0.20)'],
     inner_core: [5149.5, 6371, 'rgba(255,240,179,0.22)']

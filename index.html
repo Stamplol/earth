@@ -12,16 +12,19 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;500;600;700&family=Prompt:wght@400;500;600;700&display=swap" rel="stylesheet" />
 
-  <!-- ES Module Import Map: Three.js & OrbitControls ONLY (100% Procedural Visuals) -->
+  <!-- ES Module Import Map: Three.js, Marked & KaTeX -->
   <script type="importmap">
     {
       "imports": {
         "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+        "marked": "https://cdn.jsdelivr.net/npm/marked@15.0.7/lib/marked.esm.js",
+        "katex": "https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.mjs"
       }
     }
   </script>
 
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
   <link rel="stylesheet" href="./styles/main.css" />
   <link rel="stylesheet" href="./styles/loader.css" />
   <link rel="stylesheet" href="./styles/impact.css" />
@@ -100,26 +103,7 @@
 
     <div class="dock-sep dock-sep-layers dock-planet-only" aria-hidden="true"></div>
 
-    <div class="dock-group dock-layers dock-planet-only" id="dock-layers-group" role="group" aria-label="เลือกชั้นโครงสร้าง">
-      <button class="layer-pill active" data-layer="overview" type="button">
-        <span class="layer-bar-swatch" style="background: #3b9eff;"></span>ภาพรวม
-      </button>
-      <button class="layer-pill" data-layer="crust" type="button">
-        <span class="layer-bar-swatch" style="background: #4b83a6;"></span>เปลือกโลก
-      </button>
-      <button class="layer-pill" data-layer="upper_mantle" type="button">
-        <span class="layer-bar-swatch" style="background: #d9481e;"></span>เนื้อโลกชั้นบน
-      </button>
-      <button class="layer-pill" data-layer="lower_mantle" type="button">
-        <span class="layer-bar-swatch" style="background: #f07c19;"></span>เนื้อโลกชั้นล่าง
-      </button>
-      <button class="layer-pill" data-layer="outer_core" type="button">
-        <span class="layer-bar-swatch" style="background: #ffb72b;"></span>แกนโลกชั้นนอก
-      </button>
-      <button class="layer-pill" data-layer="inner_core" type="button">
-        <span class="layer-bar-swatch" style="background: #fff0b3;"></span>แกนโลกชั้นใน
-      </button>
-    </div>
+    <div class="dock-group dock-layers dock-planet-only" id="dock-layers-group" role="group" aria-label="เลือกชั้นโครงสร้าง"></div>
 
     <div class="dock-group dock-orrery-only" role="group" aria-label="มุมมองระบบสุริยะ">
       <button id="btn-orrery-angle" class="mode-pill active" type="button">มุมมอง 3 มิติ (เอียง 28°)</button>
@@ -163,7 +147,7 @@
     </div>
   </nav>
 
-  <!-- Right-Side Property Inspector (Desktop) & Bottom Sheet (Mobile) -->
+  <!-- Right-Side Property Inspector (Desktop) & Bottom Sheet (Mobile; Content loaded from content/earth/*.md) -->
   <aside id="info-drawer" aria-label="ข้อมูลโครงสร้างทางธรณีวิทยา">
     <div class="drawer-sheet-handle" id="sheet-handle" title="แตะหรือปัดเพื่อขยาย/ย่อหน้าต่าง">
       <span></span>
@@ -171,9 +155,9 @@
 
     <div class="drawer-header">
       <div class="drawer-header-titles">
-        <div class="drawer-kicker" id="drawer-kicker-text">EARTH GEOLOGICAL STRUCTURE</div>
-        <h2 class="drawer-title" id="drawer-title">ภาพรวมโครงสร้างภายในของโลก</h2>
-        <div class="drawer-subtitle" id="drawer-subtitle">Overview of Earth's Internal Structure</div>
+        <div class="drawer-kicker" id="drawer-kicker-text"></div>
+        <h2 class="drawer-title" id="drawer-title"></h2>
+        <div class="drawer-subtitle" id="drawer-subtitle"></div>
       </div>
 
       <div class="drawer-header-actions">
@@ -192,30 +176,17 @@
       </div>
     </div>
 
-    <div class="drawer-tabs" id="drawer-tabs" role="tablist">
-      <button class="drawer-tab active" data-tab="overview" type="button">ภาพรวม</button>
-      <button class="drawer-tab" data-tab="crust" type="button">เปลือกโลก</button>
-      <button class="drawer-tab" data-tab="upper_mantle" type="button">เนื้อโลกชั้นบน</button>
-      <button class="drawer-tab" data-tab="lower_mantle" type="button">เนื้อโลกชั้นล่าง</button>
-      <button class="drawer-tab" data-tab="outer_core" type="button">แกนโลกชั้นนอก</button>
-      <button class="drawer-tab" data-tab="inner_core" type="button">แกนโลกชั้นใน</button>
-    </div>
+    <div class="drawer-tabs" id="drawer-tabs" role="tablist"></div>
 
     <div class="drawer-body" id="drawer-body">
       <!-- Depth Scale Diagram -->
       <div class="depth-scale-block">
         <div class="depth-scale-labels">
           <span>0 กม.</span>
-          <span id="depth-indicator-label">รัศมีเฉลี่ย 6,371 กม.</span>
+          <span id="depth-indicator-label"></span>
           <span>6,371 กม.</span>
         </div>
-        <div class="depth-bar-track" id="depth-bar-track">
-          <div class="depth-segment" data-layer="crust" style="width: 4%; background: #4b83a6;" title="เปลือกโลก (0–70 กม.)"></div>
-          <div class="depth-segment" data-layer="upper_mantle" style="width: 11%; background: #d9481e;" title="เนื้อโลกชั้นบน (70–660 กม.)"></div>
-          <div class="depth-segment" data-layer="lower_mantle" style="width: 34%; background: #f07c19;" title="เนื้อโลกชั้นล่าง (660–2,900 กม.)"></div>
-          <div class="depth-segment" data-layer="outer_core" style="width: 33%; background: #ffb72b;" title="แกนโลกชั้นนอก (2,900–5,150 กม.)"></div>
-          <div class="depth-segment" data-layer="inner_core" style="width: 18%; background: #fff0b3;" title="แกนโลกชั้นใน (5,150–6,371 กม.)"></div>
-        </div>
+        <div class="depth-bar-track" id="depth-bar-track"></div>
       </div>
 
       <!-- PREM Seismic & Density Depth Profile Chart (Earth Only) -->

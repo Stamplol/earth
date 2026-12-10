@@ -2,12 +2,11 @@ import * as THREE from 'three';
 import { yieldFrame } from '../core/math.js';
 import {
   LAYER_ORDER,
-  EDUCATIONAL_DATA,
-  DATA_SOURCES_HTML,
   SOLAR_SYSTEM_BODIES,
   CELESTIAL_LABELS,
   LAYER_META_SHORT
 } from '../data/educationalData.js';
+import { EARTH_CONTENT } from '../data/earthContent.js';
 import { drawPremProfileChart } from './premChart.js';
 
 export function createHudController({
@@ -46,7 +45,9 @@ export function createHudController({
   const bakeToastEl = document.getElementById('planet-bake-toast');
   const premBoxEl = document.getElementById('prem-profile-box');
   const sourcesCardEl = document.getElementById('sources-card');
-  if (sourcesCardEl) sourcesCardEl.innerHTML = DATA_SOURCES_HTML;
+  if (sourcesCardEl && EARTH_CONTENT.sourcesHtml) {
+    sourcesCardEl.innerHTML = EARTH_CONTENT.sourcesHtml;
+  }
 
   const hintBanner = document.getElementById('hint-banner');
   const hoverTooltip = document.getElementById('hover-tooltip');
@@ -87,6 +88,9 @@ export function createHudController({
   }
 
   function getCurrentBodyLayers() {
+    if (state.focusBody === 'earth' && EARTH_CONTENT.layerOrder?.length) {
+      return EARTH_CONTENT.layerOrder;
+    }
     const cfg = SOLAR_SYSTEM_BODIES[state.focusBody] || SOLAR_SYSTEM_BODIES.earth;
     return cfg.layers || LAYER_ORDER;
   }
@@ -97,7 +101,8 @@ export function createHudController({
       return { ...s, title: s.titleTh, subtitle: s.titleEn, depthLabel: 'เส้นผ่านศูนย์กลางวงโคจร ~60 AU' };
     }
     if (state.focusBody === 'earth') {
-      return EDUCATIONAL_DATA[layerId] || EDUCATIONAL_DATA.overview;
+      const firstId = EARTH_CONTENT.layerOrder[0] || 'overview';
+      return EARTH_CONTENT.layersById[layerId] || EARTH_CONTENT.layersById[firstId];
     }
     const b = SOLAR_SYSTEM_BODIES[state.focusBody];
     const edu = b.edu[layerId] || b.edu.overview;
@@ -110,7 +115,9 @@ export function createHudController({
 
   function rebuildLayerNavigationForBody(bodyId) {
     const cfg = SOLAR_SYSTEM_BODIES[bodyId];
-    const layers = cfg?.layers || LAYER_ORDER;
+    const layers = bodyId === 'earth' && EARTH_CONTENT.layerOrder?.length
+      ? EARTH_CONTENT.layerOrder
+      : (cfg?.layers || LAYER_ORDER);
     const dockGroup = document.getElementById('dock-layers-group');
     const tabsEl = document.getElementById('drawer-tabs');
     const barTrack = document.getElementById('depth-bar-track');
@@ -126,8 +133,15 @@ export function createHudController({
     tabsEl.style.gridTemplateColumns = layers.length <= 4 ? 'repeat(2, 1fr)' : 'repeat(3, 1fr)';
 
     const getMeta = (id) => {
+      if (bodyId === 'earth') {
+        const mdEntry = EARTH_CONTENT.layersById[id];
+        if (mdEntry) {
+          return { name: mdEntry.tabLabel, color: mdEntry.color, width: mdEntry.segmentWidth || '20%' };
+        }
+        if (id === 'overview') return { name: 'ภาพรวม', color: cfg.color, width: '0%' };
+        return { name: LAYER_META_SHORT[id].nameTh, color: LAYER_META_SHORT[id].color, width: '20%' };
+      }
       if (id === 'overview') return { name: 'ภาพรวม', color: cfg.color };
-      if (bodyId === 'earth') return { name: LAYER_META_SHORT[id].nameTh, color: LAYER_META_SHORT[id].color };
       const sp = cfg.layerSpecs[id];
       return { name: sp.nameTh, color: sp.color };
     };
@@ -143,15 +157,13 @@ export function createHudController({
     }).join('');
 
     const innerKeys = layers.slice(1);
-    const segWidths = bodyId === 'earth'
-      ? { crust: '4%', upper_mantle: '11%', lower_mantle: '34%', outer_core: '33%', inner_core: '18%' }
-      : null;
     barTrack.innerHTML = innerKeys.map((id) => {
+      const m = getMeta(id);
       const sp = cfg.layerSpecs?.[id];
-      const w = segWidths ? segWidths[id] : `${Math.round(((sp.rOut - sp.rIn) / 2.0) * 100)}%`;
-      const col = bodyId === 'earth' ? LAYER_META_SHORT[id].color : sp.color;
-      const label = bodyId === 'earth' ? LAYER_META_SHORT[id].nameTh : sp.nameTh;
-      return `<div class="depth-segment" data-layer="${id}" style="width:${w};background:${col};" title="${label}"></div>`;
+      const w = bodyId === 'earth'
+        ? m.width
+        : `${Math.round(((sp.rOut - sp.rIn) / 2.0) * 100)}%`;
+      return `<div class="depth-segment" data-layer="${id}" style="width:${w};background:${m.color};" title="${m.name}"></div>`;
     }).join('');
 
     dockGroup.querySelectorAll('.layer-pill').forEach((btn) => {
@@ -167,6 +179,7 @@ export function createHudController({
 
   function renderDrawerContent(layerId) {
     const data = getCurrentLayerEntry(layerId);
+    if (!data) return;
     const layers = getCurrentBodyLayers();
 
     document.documentElement.style.setProperty('--layer-color', data.color);
@@ -191,20 +204,42 @@ export function createHudController({
       premBoxEl.style.display = 'none';
     }
 
-    // Tabular Scientific Properties
-    document.getElementById('metrics-grid').innerHTML = data.metrics.map((m) => `
+    // Tabular Scientific Properties (supports Markdown & LaTeX inline formatting)
+    document.getElementById('metrics-grid').innerHTML = (data.metrics || []).map((m) => `
       <div class="prop-row">
-        <span class="prop-key">${m.label}</span>
-        <span class="prop-val">${m.value}</span>
+        <span class="prop-key">${m.labelHtml ?? m.label}</span>
+        <span class="prop-val">${m.valueHtml ?? m.value}</span>
       </div>
     `).join('');
 
-    document.getElementById('edu-section').innerHTML = `
-      <h3>ข้อมูลเชิงลึกทางวิทยาศาสตร์</h3>
-      ${data.paragraphs.map((p) => `<p>${p}</p>`).join('')}
-    `;
+    // Deep Educational Body (Markdown + KaTeX LaTeX for Earth .md files)
+    const eduSectionEl = document.getElementById('edu-section');
+    if (data.bodyHtml !== undefined) {
+      const heading = data.sectionHeading ? `<h3>${data.sectionHeading}</h3>` : '';
+      eduSectionEl.innerHTML = `${heading}${data.bodyHtml}`;
+    } else {
+      eduSectionEl.innerHTML = `
+        <h3>ข้อมูลเชิงลึกทางวิทยาศาสตร์</h3>
+        ${(data.paragraphs || []).map((p) => `<p>${p}</p>`).join('')}
+      `;
+    }
 
-    document.getElementById('dyk-text').textContent = data.didYouKnow;
+    // Did You Know Callout
+    const dykBoxEl = document.getElementById('did-you-know');
+    const dykTextEl = document.getElementById('dyk-text');
+    if (data.didYouKnowHtml) {
+      dykTextEl.innerHTML = data.didYouKnowHtml;
+      if (dykBoxEl) dykBoxEl.style.display = '';
+    } else if (data.didYouKnow) {
+      dykTextEl.textContent = data.didYouKnow;
+      if (dykBoxEl) dykBoxEl.style.display = '';
+    } else if (dykBoxEl) {
+      dykBoxEl.style.display = 'none';
+    }
+
+    if (sourcesCardEl && EARTH_CONTENT.sourcesHtml) {
+      sourcesCardEl.innerHTML = EARTH_CONTENT.sourcesHtml;
+    }
 
     document.querySelectorAll('.drawer-tab').forEach((t) => {
       const active = t.dataset.tab === layerId;

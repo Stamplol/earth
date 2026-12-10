@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { clamp01, smoothstep, lerp } from './core/math.js';
 import { SOLAR_SYSTEM_BODIES, CELESTIAL_LABELS, LAYER_META_SHORT } from './data/educationalData.js';
+import { EARTH_CONTENT, loadEarthMarkdownContent } from './data/earthContent.js';
 import { generateAllProceduralTextures } from './graphics/earthTextures.js';
 import { createSunPhotosphereMaterial, createSunCoronaMaterial } from './graphics/planetShaders.js';
 import { createStarfield } from './graphics/starfield.js';
@@ -23,8 +24,11 @@ async function initApp() {
     loaderStatus.textContent = msg;
   };
 
-  // Generate 100% procedural textures first
-  const textures = await generateAllProceduralTextures(updateLoader);
+  // Generate procedural textures and fetch internal Earth Markdown (.md) knowledge base in parallel
+  const [textures] = await Promise.all([
+    generateAllProceduralTextures(updateLoader),
+    loadEarthMarkdownContent()
+  ]);
 
   // Setup WebGLRenderer
   const container = document.getElementById('canvas-container');
@@ -308,7 +312,7 @@ async function initApp() {
     const curAsm = state.focusBody === 'earth' ? null : nonEarthHeroCache.get(state.focusBody);
     const curFullMesh = curAsm ? curAsm.fullMesh : earthAssembly.getActiveEarthMesh();
     const curSelectables = curAsm ? curAsm.pSelectable : selectableMeshes;
-    const curMetaMap = curAsm ? curAsm.metaShort : LAYER_META_SHORT;
+    const curMetaMap = curAsm ? curAsm.metaShort : (EARTH_CONTENT.loaded ? EARTH_CONTENT.metaById : LAYER_META_SHORT);
     const curTitle = SOLAR_SYSTEM_BODIES[state.focusBody].titleTh;
 
     if (state.viewMode === 'full') {

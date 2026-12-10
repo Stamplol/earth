@@ -1,0 +1,12 @@
+{
+  "title": "โครงสร้างภายในของโลก (Earth Internal Structure)",
+  "layers": [
+    "overview.md",
+    "crust.md",
+    "upper_mantle.md",
+    "lower_mantle.md",
+    "outer_core.md",
+    "inner_core.md"
+  ],
+  "sources": "sources.md"
+}
